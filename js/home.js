@@ -16,7 +16,7 @@ function renderHome(s) {
     <div class="player-sentinel" aria-hidden="true"></div>
     <div class="player" role="group" aria-label="Music player">
       <div class="player__track">
-        <img class="player__cover" alt="">
+        <span class="player__cover"><img alt=""></span>
         <div><span class="player__title"></span><span class="player__artist"></span></div>
       </div>
       <div class="player__controls">
@@ -32,7 +32,6 @@ function renderHome(s) {
     </div>
     <div class="timeline">
       <svg class="timeline__line" aria-hidden="true">
-        <defs><linearGradient id="tl-fade" gradientUnits="userSpaceOnUse" x1="0" x2="0"><stop offset="0" stop-color="#66e8fd"/><stop offset="1" stop-color="#66e8fd" stop-opacity=".12"/></linearGradient></defs>
         <path d=""/>
       </svg>
       <ol class="timeline__list">
@@ -40,7 +39,11 @@ function renderHome(s) {
         <li class="timeline__item timeline__item--${side}">
           <article class="entry" data-open="false">
             <button class="entry__head" type="button" aria-expanded="false" aria-controls="entry-${i}" data-side="${side}"><span>${esc(t.label)}</span>${TRI}</button>
-            <div class="entry__panel" id="entry-${i}" hidden><p>${esc(t.text)}</p></div>
+            <div class="entry__panel" id="entry-${i}" hidden>
+              <p>${esc(t.text)}</p>
+              ${(t.artists || []).length ? `<ul class="entry__artists" aria-label="Highlighted artists">${t.artists.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+              ${(t.songs || []).length ? `<div class="entry__songs">${t.songs.slice(0, 2).map(g => `<figure class="song"><span class="song__cover"><img src="${esc(g.cover || "")}" alt="" onerror="this.style.opacity=0"></span><figcaption><strong>${esc(g.title)}</strong><span>${esc(g.artist)}</span></figcaption></figure>`).join("")}</div>` : ""}
+            </div>
           </article>
         </li>`; }).join("")}
       </ol>
@@ -73,7 +76,7 @@ function renderHome(s) {
     q(".player__title").textContent = t.title;
     q(".player__artist").textContent = t.artist;
     q(".player__bpm").textContent = t.bpm + " BPM";
-    const img = q(".player__cover");
+    const img = q(".player__cover img");
     img.style.opacity = "0";                            // gray box shows until a real cover loads
     img.onload = () => { img.style.opacity = "1"; };
     img.onerror = () => { img.style.opacity = "0"; };
@@ -108,10 +111,10 @@ function renderHome(s) {
   });
 
   // ---------- Winding line: measured from the real entry positions ----------
-  const tl = q(".timeline"), path = q(".timeline__line path"), grad = q("#tl-fade");
+  const tl = q(".timeline"), path = q(".timeline__line path");
   function drawLine() {
     const W = tl.clientWidth, H = tl.clientHeight;
-    if (!W) return;
+    if (!W || !tl.querySelector(".entry__head")) return;
     const w = Math.max(32, Math.min(90, W * 0.07));
     tl.style.setProperty("--spine", w + "px");           // same value the CSS uses for entry placement
     const top = tl.getBoundingClientRect().top;
@@ -128,7 +131,6 @@ function renderHome(s) {
     const last = pts[pts.length - 1], other = last.x === x.left ? x.right : x.left, tailEnd = H - 20, m = (last.y + tailEnd) / 2;
     d += ` C${last.x} ${m} ${other} ${m} ${other} ${tailEnd}`;  // tail fades out below the last entry
     path.setAttribute("d", d);
-    grad.setAttribute("y1", Math.max(0, last.y - 120)); grad.setAttribute("y2", tailEnd);
   }
 
   // ---------- Sticky state (visual only; sticking itself is pure CSS) ----------

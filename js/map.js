@@ -1,6 +1,6 @@
 // Map screen: real country shapes, music-note pins, zoom/pan, and the CD side panel.
 // Data: WORLD (js/world-data.js) and MAP_COUNTRIES (js/data.js). Uses esc() from js/home.js.
-const NOTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9" cy="19.5" rx="5" ry="3.6" transform="rotate(-22 9 19.5)"/><path d="M12.8 19V3.5h1.8c0 4.2 4.2 5.2 5 10.2-1.4-3-3.6-3.9-6.8-4.4z"/></svg>';
+const NOTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9" cy="19" rx="5.6" ry="4" transform="rotate(-22 9 19)"/><path d="M12.2 2.5h3.8v17.5h-3.8z"/><path d="M16 2.5c0 4.6 5.2 4.8 5.2 10.3-1.3-3-3.2-4.2-5.2-4.8z"/></svg>';
 
 function renderMap(s) {
   const STRIP = 52, KMIN = 1.15, KMAX = 10, NAV_CLEAR = 92;   // KMIN = the initial view = furthest zoom-out
@@ -32,23 +32,30 @@ function renderMap(s) {
   const paths = new Map([...svg.querySelectorAll(".country")].map(p => [p.dataset.id, p]));
 
   // ---------- Pins ----------
-  const pins = MAP_COUNTRIES.map(c => {
-    const [x, y] = project(c.lng, c.lat);
-    const el = document.createElement("button");
-    el.type = "button"; el.className = "pin"; el.innerHTML = NOTE;
-    el.setAttribute("aria-label", `${c.name}: show artists`); el.setAttribute("aria-pressed", "false");
-    q(".map__pins").append(el);
-    return { c, el, x, y };
+  // One pin per CITY: artists with the same city name in a country share a pin. Clicking it opens the first of them.
+  const pins = MAP_COUNTRIES.flatMap(c => {
+    const groups = new Map();
+    c.artists.forEach((a, i) => { if (!groups.has(a.city)) groups.set(a.city, { idxs: [], a }); groups.get(a.city).idxs.push(i); });
+    return [...groups.values()].map(g => {
+      const [x, y] = project(g.a.lng, g.a.lat);
+      const el = document.createElement("button");
+      el.type = "button"; el.className = "pin"; el.innerHTML = NOTE;
+      el.setAttribute("aria-label", `${g.a.city}: ${g.idxs.map(i => c.artists[i].name).join(", ")}`); el.setAttribute("aria-pressed", "false");
+      q(".map__pins").append(el);
+      return { c, idxs: g.idxs, el, x, y };
+    });
   });
 
   // ---------- State ----------
   let cw = 0, ch = 0, sc = 1, raf = 0, hoverId = null;
   let open = false, sel = null, artist = null, geo = null, anims = [], closeToken = 0, lastPin = null;
-  const view = { x: WORLD.width / 2, y: WORLD.height / 2, k: KMIN };
+  // The opening view is centered on the pins (then kept inside the map by measure()).
+  const px = pins.map(p => p.x), py = pins.map(p => p.y);
+  const view = { x: (Math.min(...px) + Math.max(...px)) / 2, y: (Math.min(...py) + Math.max(...py)) / 2, k: KMIN };
 
   function paint() {
     paths.forEach((p, id) => { p.classList.toggle("is-selected", !!sel && sel.id === id); p.classList.toggle("is-hover", hoverId === id); });
-    pins.forEach(p => { const on = sel === p.c; p.el.classList.toggle("is-selected", on); p.el.setAttribute("aria-pressed", String(on)); });
+    pins.forEach(p => { const on = sel === p.c && p.idxs.includes(artist); p.el.classList.toggle("is-selected", on); p.el.setAttribute("aria-pressed", String(on)); });
   }
   const hover = id => { hoverId = id; paint(); };
 
@@ -62,7 +69,8 @@ function renderMap(s) {
   function apply() {
     const f = sc * view.k, vw = cw / f, vh = ch / f, mx = view.x - vw / 2, my = view.y - vh / 2;
     svg.setAttribute("viewBox", `${mx} ${my} ${vw} ${vh}`);
-    pins.forEach(p => { p.el.style.transform = `translate(${(p.x - mx) * f}px,${(p.y - my) * f}px)`; });
+    const ps = clamp(.75 + (view.k - KMIN) * .2, .75, 1);   // pins start smaller when zoomed out so close cities don't overlap
+    pins.forEach(p => { p.el.style.transform = `translate(${(p.x - mx) * f}px,${(p.y - my) * f}px) scale(${ps})`; });
   }
   function tweenView(to, ms) {
     cancelAnimationFrame(raf);
@@ -127,7 +135,7 @@ function renderMap(s) {
   svg.addEventListener("mouseover", e => { const id = e.target.closest(".has-data")?.dataset.id; if (id) hover(id); });
   svg.addEventListener("mouseout", e => { if (e.target.closest(".has-data")) hover(null); });
   pins.forEach(p => {
-    p.el.addEventListener("click", () => select(p.c, p.el));
+    p.el.addEventListener("click", () => select(p.c, p.el, p.idxs[0]));
     ["mouseenter", "focus"].forEach(ev => p.el.addEventListener(ev, () => hover(p.c.id)));
     ["mouseleave", "blur"].forEach(ev => p.el.addEventListener(ev, () => hover(null)));
   });
@@ -158,8 +166,26 @@ function renderMap(s) {
     if (list) list.style.maxHeight = Math.max(110, cy - Rh - 12 - (list.getBoundingClientRect().top - cr.top)) + "px";
   }
 
+  // Safety net: if any text still pokes past the disc edge, narrow its block until it fits.
+  function enforce() {
+    const { R, cy, pad } = geo, cr = cd.getBoundingClientRect();
+    for (let pass = 0; pass < 4; pass++) {
+      let fixed = false;
+      content.querySelectorAll("[data-fit]").forEach(box => {
+        const lb = box.getBoundingClientRect();
+        box.querySelectorAll("*").forEach(e => {
+          if (e.children.length) return;
+          const r = e.getBoundingClientRect(); if (!r.width || r.top < lb.top - 1) return;
+          const y = Math.min(r.top - cr.top, cy), lim = Math.sqrt(Math.max(0, R * R - (cy - y) ** 2)) - pad, over = r.right - cr.left - lim;
+          if (over > .5) { box.style.maxWidth = Math.max(110, lb.width - over) + "px"; fixed = true; }
+        });
+      });
+      if (!fixed) break;
+    }
+  }
+
   // ---------- CD panel content ----------
-  const head = (inner) => `<header class="cd__head" data-fit>${inner}<button class="cd__close" type="button" data-act="close" aria-label="Close artist panel">&times;</button></header>`;
+  const head = inner => `<header class="cd__head" data-fit>${inner}</header>`;   // dismiss with Escape or by clicking empty map
   function listHTML() {
     const c = sel;
     return head(`<h2 class="cd__title" tabindex="-1">${esc(c.name)}</h2>`) + `<ul class="cd__list" data-fit aria-label="Artists in ${esc(c.name)}">` +
@@ -168,7 +194,7 @@ function renderMap(s) {
   }
   function detailHTML() {
     const c = sel, a = c.artists[artist], n = c.artists.length;
-    return head(`<button class="cd__title cd__title--btn" type="button" data-act="back" aria-label="Back to all artists in ${esc(c.name)}"><span aria-hidden="true">&lsaquo; </span>${esc(c.name)}</button>`) +
+    return head(`<h2 class="cd__title" tabindex="-1">${esc(c.name)}</h2>`) +
       `<div class="cd__body" data-fit><div class="detail__top">${portrait(a.portrait)}<div><h3 class="detail__name">${esc(a.name)}</h3><p class="detail__city">${esc(a.city)}</p></div></div><p class="detail__intro">${esc(a.intro)}</p></div>` +
       `<div class="cd__foot"><div class="track" data-fit>${portrait(a.track.cover)}<div class="track__text"><span>Featured track</span><strong>${esc(a.track.title)}</strong><span>${esc(a.track.info)}</span></div></div>` +
       (n > 1 ? `<div class="pager" data-fit><button type="button" data-act="prev">&lsaquo; Previous</button><span class="pager__count" aria-live="polite">Artist ${artist + 1} of ${n}</span><button type="button" data-act="next">Next &rsaquo;</button></div>` : "") + `</div>`;
@@ -176,18 +202,16 @@ function renderMap(s) {
   function renderPanel(fade) {
     cd.setAttribute("aria-label", `Artists from ${sel.name}`);
     content.innerHTML = artist === null ? listHTML() : detailHTML();
-    fit();                                   // measured before the entrance animation starts
+    fit(); enforce();                        // measured before the entrance animation starts
     if (fade && !reduced()) content.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
   }
   const focusTitle = () => content.querySelector(".cd__title")?.focus({ preventScroll: true });
   content.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     const a = b.dataset.act;
-    if (a === "close") closePanel(true);
-    else if (a === "open") { artist = +b.dataset.i; renderPanel(true); focusTitle(); }
-    else if (a === "back") { const was = artist; artist = null; renderPanel(true); content.querySelector(`[data-i="${was}"]`)?.focus({ preventScroll: true }); }
+    if (a === "open") { artist = +b.dataset.i; paint(); renderPanel(true); focusTitle(); reveal(); }
     else if (a === "prev" || a === "next") {
-      const n = sel.artists.length; artist = (artist + (a === "next" ? 1 : n - 1)) % n; renderPanel(true);
+      const n = sel.artists.length; artist = (artist + (a === "next" ? 1 : n - 1)) % n; paint(); renderPanel(true); reveal();
       content.querySelector(`[data-act="${a}"]`)?.focus({ preventScroll: true });
     }
   });
@@ -203,8 +227,10 @@ function renderMap(s) {
     anims = [roll.animate(into ? [...mv].reverse() : mv, opts), tex.animate(into ? [...rt].reverse() : rt, opts)];
     if (done) anims[0].onfinish = done;
   }
-  function reveal(c) {                       // pan so the selected pin sits in the map area the CD does not cover
-    const p = pins.find(x => x.c === c), mr = mapEl.getBoundingClientRect(), rr = root.getBoundingClientRect();
+  function reveal() {                        // pan so the selected pin(s) sit in the map area the CD does not cover
+    const ps = pins.filter(x => x.c === sel && (artist === null || x.idxs.includes(artist)));
+    const p = { x: ps.reduce((t, x) => t + x.x, 0) / ps.length, y: ps.reduce((t, x) => t + x.y, 0) / ps.length };
+    const mr = mapEl.getBoundingClientRect(), rr = root.getBoundingClientRect();
     const f = sc * view.k, mx = view.x - cw / 2 / f, my = view.y - ch / 2 / f;
     const px = mr.left - rr.left + (p.x - mx) * f, py = mr.top - rr.top + (p.y - my) * f;
     const { W, H, R, cy } = geo, top = STRIP + 30;
@@ -214,13 +240,14 @@ function renderMap(s) {
     if (tx === px && ty === py) return;
     tweenView(clampView({ x: view.x - (tx - px) / f, y: view.y - (ty - py) / f, k: view.k }, true), 500);
   }
-  function select(c, pinEl) {
+  function select(c, pinEl, idx = null) {
     if (pinEl) lastPin = pinEl;
     const wasOpen = open;
-    closeToken++; sel = c; artist = null; open = true; cd.inert = false; paint();
+    closeToken++; sel = c; artist = idx; open = true; cd.inert = false; paint();
+    if (!wasOpen) anims.forEach(a => a.cancel());   // a finished close animation must not shift measurements on reopen
     if (!wasOpen) { layout(); cd.hidden = false; renderPanel(false); playRoll(true); }
-    else renderPanel(true);                  // switching country: panel stays, content 
-    reveal(c); focusTitle();
+    else renderPanel(true);                  // switching country: panel stays, content swaps
+    reveal(); focusTitle();
   }
   function closePanel(returnFocus) {
     if (!open) return;
