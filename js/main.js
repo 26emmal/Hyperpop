@@ -38,15 +38,17 @@ document.addEventListener("click", e => { if (!nav.contains(e.target)) setOpen(f
 pill.addEventListener("click", e => { if (e.target.closest("a")) setOpen(false); });
 
 // ---------- Screens ----------
-let current = null; // the home screen object, so it can stop audio when you leave
+// Screens with their own script. Each returns { el, start(), destroy() }.
+const RENDERERS = { "/": renderHome, "/map": renderMap };
+let current = null; // the active screen object, so it can clean up when you leave
 
 function show() {
   if (current) { current.destroy(); current = null; }
   const route = location.hash.replace(/^#/, "") || "/";
   const s = SCREENS.find(x => x.route === route) || SCREENS[0];
 
-  if (s.route === "/") {
-    current = renderHome(s);               // js/home.js
+  if (RENDERERS[s.route]) {
+    current = RENDERERS[s.route](s);       // js/home.js, js/map.js
     main.replaceChildren(current.el);
     current.start();
   } else {
@@ -54,7 +56,7 @@ function show() {
       <section class="screen">
         <h1 class="screen__title">${s.heading}</h1>
         <div class="placeholder"><strong>Placeholder</strong><p>${s.text}</p></div>
-        ${s.cd ? '<div class="cd" aria-hidden="true"></div>' : ""}
+        ${s.cd ? '<div class="cd-shape" aria-hidden="true"></div>' : ""}
       </section>`;
   }
 

@@ -1,0 +1,241 @@
+// Map screen: real country shapes, music-note pins, zoom/pan, and the CD side panel.
+// Data: WORLD (js/world-data.js) and MAP_COUNTRIES (js/data.js). Uses esc() from js/home.js.
+const NOTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9" cy="19.5" rx="5" ry="3.6" transform="rotate(-22 9 19.5)"/><path d="M12.8 19V3.5h1.8c0 4.2 4.2 5.2 5 10.2-1.4-3-3.6-3.9-6.8-4.4z"/></svg>';
+
+function renderMap(s) {
+  const STRIP = 52, KMIN = 1.15, KMAX = 10, NAV_CLEAR = 92;   // KMIN = the initial view = furthest zoom-out
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+  const portrait = src => `<span class="portrait"><img src="${esc(src || "")}" alt="" onerror="this.style.opacity=0"></span>`;
+  const P = WORLD.proj, project = (lng, lat) => [P.k * lng * Math.PI / 180 + P.tx, P.ty - P.k * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))];
+  const hasData = new Set(MAP_COUNTRIES.map(c => c.id));
+  const strip = esc(s.heading.toUpperCase());
+
+  const root = document.createElement("section");
+  root.className = "screen screen--map";
+  root.innerHTML = `
+    <h1 class="sr-only">${esc(s.heading)}</h1>
+    <div class="map-strip" aria-hidden="true"><div class="map-strip__track">${[0, 1].map(() => `<div class="map-strip__group">${`<span>${strip}</span>`.repeat(8)}</div>`).join("")}</div></div>
+    <div class="map" tabindex="0" role="group" aria-label="World map. Arrow keys pan, plus and minus zoom. Music note buttons open artists by country.">
+      <svg class="map__svg" preserveAspectRatio="none" aria-hidden="true">${WORLD.countries.map(c => `<path class="country${hasData.has(c.id) ? " has-data" : ""}" data-id="${c.id}" d="${c.d}"/>`).join("")}</svg>
+      <div class="map__pins"></div>
+    </div>
+    <div class="map-zoom"><button type="button" data-zoom="in" aria-label="Zoom in">+</button><button type="button" data-zoom="out" aria-label="Zoom out">&minus;</button></div>
+    <div class="cd" hidden role="region" aria-label="Artists">
+      <div class="cd__roll">
+        <div class="cd__disc"><div class="cd__tex"></div></div>
+        <div class="cd__content"></div>
+      </div>
+    </div>`;
+  const q = sel => root.querySelector(sel);
+  const mapEl = q(".map"), svg = q(".map__svg"), cd = q(".cd"), roll = q(".cd__roll"), disc = q(".cd__disc"), tex = q(".cd__tex"), content = q(".cd__content");
+  const paths = new Map([...svg.querySelectorAll(".country")].map(p => [p.dataset.id, p]));
+
+  // ---------- Pins ----------
+  const pins = MAP_COUNTRIES.map(c => {
+    const [x, y] = project(c.lng, c.lat);
+    const el = document.createElement("button");
+    el.type = "button"; el.className = "pin"; el.innerHTML = NOTE;
+    el.setAttribute("aria-label", `${c.name}: show artists`); el.setAttribute("aria-pressed", "false");
+    q(".map__pins").append(el);
+    return { c, el, x, y };
+  });
+
+  // ---------- State ----------
+  let cw = 0, ch = 0, sc = 1, raf = 0, hoverId = null;
+  let open = false, sel = null, artist = null, geo = null, anims = [], closeToken = 0, lastPin = null;
+  const view = { x: WORLD.width / 2, y: WORLD.height / 2, k: KMIN };
+
+  function paint() {
+    paths.forEach((p, id) => { p.classList.toggle("is-selected", !!sel && sel.id === id); p.classList.toggle("is-hover", hoverId === id); });
+    pins.forEach(p => { const on = sel === p.c; p.el.classList.toggle("is-selected", on); p.el.setAttribute("aria-pressed", String(on)); });
+  }
+  const hover = id => { hoverId = id; paint(); };
+
+  // ---------- Pan / zoom ----------
+  function clampView(v, over) {          // while the panel is open we allow overshoot so far-west pins can reach the uncovered area
+    const f = sc * v.k, vw = cw / f, vh = ch / f, ox = over ? vw * .9 : 0, oy = over ? vh * .9 : 0;
+    v.x = vw >= WORLD.width ? WORLD.width / 2 : clamp(v.x, vw / 2 - ox, WORLD.width - vw / 2 + ox);
+    v.y = vh >= WORLD.height ? WORLD.height / 2 : clamp(v.y, vh / 2 - oy, WORLD.height - vh / 2 + oy);
+    return v;
+  }
+  function apply() {
+    const f = sc * view.k, vw = cw / f, vh = ch / f, mx = view.x - vw / 2, my = view.y - vh / 2;
+    svg.setAttribute("viewBox", `${mx} ${my} ${vw} ${vh}`);
+    pins.forEach(p => { p.el.style.transform = `translate(${(p.x - mx) * f}px,${(p.y - my) * f}px)`; });
+  }
+  function tweenView(to, ms) {
+    cancelAnimationFrame(raf);
+    if (reduced() || !ms) { Object.assign(view, to); apply(); return; }
+    const from = { ...view }, t0 = performance.now();
+    const step = now => {
+      const t = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - t, 3);
+      view.x = from.x + (to.x - from.x) * e; view.y = from.y + (to.y - from.y) * e; view.k = from.k + (to.k - from.k) * e;
+      apply(); if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  }
+  function zoomAt(k2, px, py, animate) {
+    k2 = clamp(k2, KMIN, KMAX);
+    const f = sc * view.k, mx = view.x + (px - cw / 2) / f, my = view.y + (py - ch / 2) / f, f2 = sc * k2;
+    const to = clampView({ x: mx - (px - cw / 2) / f2, y: my - (py - ch / 2) / f2, k: k2 }, open);
+    if (animate) tweenView(to, 200); else { cancelAnimationFrame(raf); Object.assign(view, to); apply(); }
+  }
+  function measure() {
+    const r = mapEl.getBoundingClientRect();
+    cw = r.width; ch = r.height; sc = Math.max(cw / WORLD.width, ch / WORLD.height);
+    clampView(view, open); apply();
+  }
+
+  let drag = null;
+  mapEl.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || e.target.closest("button")) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false };
+  });
+  mapEl.addEventListener("pointermove", e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) > 5) { drag.moved = true; mapEl.setPointerCapture(e.pointerId); mapEl.classList.add("is-dragging"); cancelAnimationFrame(raf); }
+    if (drag.moved) { const f = sc * view.k; view.x = drag.vx - dx / f; view.y = drag.vy - dy / f; clampView(view, open); apply(); }
+  });
+  const endDrag = e => {
+    if (!drag) return;
+    const d = drag; drag = null; mapEl.classList.remove("is-dragging");
+    if (e.type === "pointerup" && !d.moved) {            // a plain click on the map
+      const id = e.target.closest && e.target.closest(".has-data")?.dataset.id;
+      const c = id && MAP_COUNTRIES.find(x => x.id === id);
+      if (c) select(c); else if (open) closePanel(false);   // empty map = dismiss
+    }
+  };
+  mapEl.addEventListener("pointerup", endDrag);
+  mapEl.addEventListener("pointercancel", endDrag);
+  mapEl.addEventListener("wheel", e => { e.preventDefault(); const r = mapEl.getBoundingClientRect(); zoomAt(view.k * Math.pow(1.0015, -e.deltaY), e.clientX - r.left, e.clientY - r.top, false); }, { passive: false });
+  mapEl.addEventListener("keydown", e => {
+    if (e.target !== mapEl) return;
+    const st = cw * .12 / (sc * view.k);
+    if (e.key === "ArrowLeft") view.x -= st; else if (e.key === "ArrowRight") view.x += st;
+    else if (e.key === "ArrowUp") view.y -= st; else if (e.key === "ArrowDown") view.y += st;
+    else if (e.key === "+" || e.key === "=") return zoomAt(view.k * 1.4, cw / 2, ch / 2, false);
+    else if (e.key === "-" || e.key === "_") return zoomAt(view.k / 1.4, cw / 2, ch / 2, false);
+    else return;
+    e.preventDefault(); clampView(view, open); apply();
+  });
+  q(".map-zoom").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    zoomAt(view.k * (b.dataset.zoom === "in" ? 1.5 : 1 / 1.5), cw / 2, ch / 2, true);
+  });
+  svg.addEventListener("mouseover", e => { const id = e.target.closest(".has-data")?.dataset.id; if (id) hover(id); });
+  svg.addEventListener("mouseout", e => { if (e.target.closest(".has-data")) hover(null); });
+  pins.forEach(p => {
+    p.el.addEventListener("click", () => select(p.c, p.el));
+    ["mouseenter", "focus"].forEach(ev => p.el.addEventListener(ev, () => hover(p.c.id)));
+    ["mouseleave", "blur"].forEach(ev => p.el.addEventListener(ev, () => hover(null)));
+  });
+
+  // ---------- CD panel geometry ----------
+  // The disc is a circle centered at the screen's left edge, 90% of the way down (cropped, like your design).
+  function layout() {
+    const r = root.getBoundingClientRect(), W = r.width, H = r.height;
+    const R = Math.min(.9 * H, 1.35 * W), cy = .9 * H, Rh = .19 * R, pad = Math.max(14, .025 * R);
+    geo = { W, H, R, cy, Rh, pad };
+    cd.style.setProperty("--R", R + "px");
+    const hole = `radial-gradient(circle at 50% 50%, transparent ${Rh}px, #000 ${Rh + 1}px)`;   // the CD hole shows the map through
+    Object.assign(disc.style, { width: 2 * R + "px", height: 2 * R + "px", left: -R + "px", top: cy - R + "px", maskImage: hole, webkitMaskImage: hole });
+    Object.assign(content.style, { left: pad + "px", top: Math.max(12, cy - .88 * R) + "px", bottom: NAV_CLEAR + "px" });
+    content.style.setProperty("--step", .045 * R + "px");
+    content.style.setProperty("--hole-pad", Rh + 16 - pad + "px");
+  }
+  // Keeps every text block inside the disc: limits width to the circle's chord at the block's top edge.
+  function fit() {
+    const cr = cd.getBoundingClientRect(), { R, cy, pad, Rh, W } = geo;
+    content.querySelectorAll("[data-fit]").forEach(el => {
+      el.style.maxWidth = "";
+      const r = el.getBoundingClientRect(), dy = cy - (r.top - cr.top), left = r.left - cr.left;
+      const chord = dy <= 0 ? R : dy >= R ? 0 : Math.sqrt(R * R - dy * dy);
+      el.style.maxWidth = Math.max(140, Math.min(chord - left - pad, W - left - 14)) + "px";
+    });
+    const list = content.querySelector(".cd__list");       // the list stops above the CD hole and scrolls
+    if (list) list.style.maxHeight = Math.max(110, cy - Rh - 12 - (list.getBoundingClientRect().top - cr.top)) + "px";
+  }
+
+  // ---------- CD panel content ----------
+  const head = (inner) => `<header class="cd__head" data-fit>${inner}<button class="cd__close" type="button" data-act="close" aria-label="Close artist panel">&times;</button></header>`;
+  function listHTML() {
+    const c = sel;
+    return head(`<h2 class="cd__title" tabindex="-1">${esc(c.name)}</h2>`) + `<ul class="cd__list" data-fit aria-label="Artists in ${esc(c.name)}">` +
+      (c.artists.length ? c.artists.map((a, i) => `<li style="--i:${i}"><button class="artist-row" type="button" data-act="open" data-i="${i}">${portrait(a.portrait)}<span class="artist-row__text"><strong>${esc(a.name)}</strong><span>${esc(a.city)}</span><span class="clamp2">${esc(a.intro)}</span></span></button></li>`).join("")
+        : `<li class="artist-row__text">PLACEHOLDER: no artists added for this country yet.</li>`) + `</ul>`;
+  }
+  function detailHTML() {
+    const c = sel, a = c.artists[artist], n = c.artists.length;
+    return head(`<button class="cd__title cd__title--btn" type="button" data-act="back" aria-label="Back to all artists in ${esc(c.name)}"><span aria-hidden="true">&lsaquo; </span>${esc(c.name)}</button>`) +
+      `<div class="cd__body" data-fit><div class="detail__top">${portrait(a.portrait)}<div><h3 class="detail__name">${esc(a.name)}</h3><p class="detail__city">${esc(a.city)}</p></div></div><p class="detail__intro">${esc(a.intro)}</p></div>` +
+      `<div class="cd__foot"><div class="track" data-fit>${portrait(a.track.cover)}<div class="track__text"><span>Featured track</span><strong>${esc(a.track.title)}</strong><span>${esc(a.track.info)}</span></div></div>` +
+      (n > 1 ? `<div class="pager" data-fit><button type="button" data-act="prev">&lsaquo; Previous</button><span class="pager__count" aria-live="polite">Artist ${artist + 1} of ${n}</span><button type="button" data-act="next">Next &rsaquo;</button></div>` : "") + `</div>`;
+  }
+  function renderPanel(fade) {
+    cd.setAttribute("aria-label", `Artists from ${sel.name}`);
+    content.innerHTML = artist === null ? listHTML() : detailHTML();
+    fit();                                   // measured before the entrance animation starts
+    if (fade && !reduced()) content.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
+  }
+  const focusTitle = () => content.querySelector(".cd__title")?.focus({ preventScroll: true });
+  content.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const a = b.dataset.act;
+    if (a === "close") closePanel(true);
+    else if (a === "open") { artist = +b.dataset.i; renderPanel(true); focusTitle(); }
+    else if (a === "back") { const was = artist; artist = null; renderPanel(true); content.querySelector(`[data-i="${was}"]`)?.focus({ preventScroll: true }); }
+    else if (a === "prev" || a === "next") {
+      const n = sel.artists.length; artist = (artist + (a === "next" ? 1 : n - 1)) % n; renderPanel(true);
+      content.querySelector(`[data-act="${a}"]`)?.focus({ preventScroll: true });
+    }
+  });
+
+  // ---------- Open / close / roll animation ----------
+  // The disc ROLLS in: the whole panel slides right while only the texture rotates (distance / radius).
+  // Text lives outside the rotating layer, so it is always upright.
+  function playRoll(into, done) {
+    const T = geo.R * 1.05, deg = T / geo.R * 180 / Math.PI;
+    const opts = { duration: reduced() ? 0 : into ? 750 : 450, easing: into ? "cubic-bezier(.18,.7,.25,1)" : "cubic-bezier(.5,0,.8,.4)", fill: "both" };
+    const mv = [{ transform: "translateX(0)" }, { transform: `translateX(${-T}px)` }], rt = [{ transform: "rotate(0deg)" }, { transform: `rotate(${-deg}deg)` }];
+    anims.forEach(a => a.cancel());
+    anims = [roll.animate(into ? [...mv].reverse() : mv, opts), tex.animate(into ? [...rt].reverse() : rt, opts)];
+    if (done) anims[0].onfinish = done;
+  }
+  function reveal(c) {                       // pan so the selected pin sits in the map area the CD does not cover
+    const p = pins.find(x => x.c === c), mr = mapEl.getBoundingClientRect(), rr = root.getBoundingClientRect();
+    const f = sc * view.k, mx = view.x - cw / 2 / f, my = view.y - ch / 2 / f;
+    const px = mr.left - rr.left + (p.x - mx) * f, py = mr.top - rr.top + (p.y - my) * f;
+    const { W, H, R, cy } = geo, top = STRIP + 30;
+    const A = { x0: R + 50, x1: W - 76, y0: top, y1: H - 110 }, B = { x0: 40, x1: W - 76, y0: top, y1: cy - R - 26 };
+    const area = r => Math.max(0, r.x1 - r.x0) * Math.max(0, r.y1 - r.y0), rc = area(A) >= area(B) ? A : B;
+    const tx = clamp(px, rc.x0, Math.max(rc.x0, rc.x1)), ty = clamp(py, rc.y0, Math.max(rc.y0, rc.y1));
+    if (tx === px && ty === py) return;
+    tweenView(clampView({ x: view.x - (tx - px) / f, y: view.y - (ty - py) / f, k: view.k }, true), 500);
+  }
+  function select(c, pinEl) {
+    if (pinEl) lastPin = pinEl;
+    const wasOpen = open;
+    closeToken++; sel = c; artist = null; open = true; cd.inert = false; paint();
+    if (!wasOpen) { layout(); cd.hidden = false; renderPanel(false); playRoll(true); }
+    else renderPanel(true);                  // switching country: panel stays, content 
+    reveal(c); focusTitle();
+  }
+  function closePanel(returnFocus) {
+    if (!open) return;
+    open = false; sel = null; artist = null; paint(); cd.inert = true;
+    const tok = ++closeToken;
+    playRoll(false, () => { if (tok === closeToken) cd.hidden = true; });
+    tweenView(clampView({ ...view }, false), 300);   // ease back inside the normal map limits
+    if (returnFocus && lastPin) lastPin.focus({ preventScroll: true });
+  }
+  const onKey = e => { if (e.key === "Escape" && open && !e.target.closest?.(".nav")) closePanel(true); };
+
+  const ro = new ResizeObserver(() => { measure(); if (open) { layout(); renderPanel(false); } });
+  return {
+    el: root,
+    start() { document.addEventListener("keydown", onKey); ro.observe(mapEl); measure(); paint(); },
+    destroy() { document.removeEventListener("keydown", onKey); ro.disconnect(); cancelAnimationFrame(raf); anims.forEach(a => a.cancel()); },
+  };
+}

@@ -9,8 +9,8 @@ const SCREENS = [
   { route: "/",         label: "Home",     title: "Home",             theme: "dark",  navVariant: "center", cd: false,
     lead: "so what is", heading: "Hyperpop?",
     text: "PLACEHOLDER: intro paragraph about hyperpop goes here." },
-  { route: "/map",      label: "Map",      title: "World map",        theme: "light", navVariant: "center", cd: false,
-    heading: "Gone global",
+  { route: "/map",      label: "Map",      title: "World map",        theme: "dark",  navVariant: "center", cd: false,
+    heading: "Hyperpop gone global",
     text: "PLACEHOLDER: Stage 3 adds the interactive world map and artists by country." },
   { route: "/artists",  label: "Artists",  title: "Top artists",      theme: "dark",  navVariant: "center", cd: true,
     heading: "Top artists",
@@ -44,4 +44,36 @@ const TIMELINE = [
   { label: "Placeholder period 5", text: "PLACEHOLDER: describe this period of hyperpop history here." },
   { label: "Placeholder period 6", text: "PLACEHOLDER: describe this period of hyperpop history here." },
   { label: "Placeholder period 7", text: "PLACEHOLDER: describe this period of hyperpop history here." },
+];
+
+// MAP SAMPLE DATA. Everything below is PLACEHOLDER content: replace it with real artists.
+// id   = ISO numeric country code (matches the shapes in js/world-data.js; look yours up on Wikipedia "ISO 3166-1 numeric")
+// lat/lng = where the music-note pin sits. name = heading shown in the CD panel.
+// A country with ONE artist hides the previous/next controls. A country needs at least one entry to get a pin.
+// portrait/cover = image paths in assets/images/ (a gray box shows if the file is missing).
+const MAP_COUNTRIES = [
+  { id: "840", name: "United States", lat: 40, lng: -105, artists: [
+    { name: "Placeholder Artist A", city: "Placeholder City", intro: "PLACEHOLDER: one or two sentences introducing this artist.",
+      portrait: "assets/images/artist-us-1.jpg", track: { title: "Placeholder track", info: "PLACEHOLDER: album, year or other track info.", cover: "assets/images/track-us-1.jpg" } },
+    { name: "Placeholder Artist B", city: "Placeholder City", intro: "PLACEHOLDER: one or two sentences introducing this artist.",
+      portrait: "assets/images/artist-us-2.jpg", track: { title: "Placeholder track", info: "PLACEHOLDER: album, year or other track info.", cover: "assets/images/track-us-2.jpg" } },
+    { name: "Placeholder Artist C", city: "Placeholder City", intro: "PLACEHOLDER: one or two sentences introducing this artist.",
+      portrait: "assets/images/artist-us-3.jpg", track: { title: "Placeholder track", info: "PLACEHOLDER: album, year or other track info.", cover: "assets/images/track-us-3.jpg" } },
+  ] },
+  { id: "643", name: "Russia", lat: 60, lng: 90, artists: [
+    { name: "Placeholder Artist D", city: "Placeholder City", intro: "PLACEHOLDER: one or two sentences introducing this artist.",
+      portrait: "assets/images/artist-ru-1.jpg", track: { title: "Placeholder track", info: "PLACEHOLDER: album, year or other track info.", cover: "assets/images/track-ru-1.jpg" } },
+    { name: "Placeholder Artist E", city: "Placeholder City", intro: "PLACEHOLDER: one or two sentences introducing this artist.",
+      portrait: "assets/images/artist-ru-2.jpg", track: { title: "Placeholder track", info: "PLACEHOLDER: album, year or other track info.", cover: "assets/images/track-ru-2.jpg" } },
+  ] },
+  { id: "818", name: "Egypt", lat: 26, lng: 30, artists: [
+    { name: "Placeholder Artist F", city: "Placeholder City", intro: "PLACEHOLDER: one or two sentences introducing this artist.",
+      portrait: "assets/images/artist-eg-1.jpg", track: { title: "Placeholder track", info: "PLACEHOLDER: album, year or other track info.", cover: "assets/images/track-eg-1.jpg" } },
+    { name: "Placeholder Artist G", city: "Placeholder City", intro: "PLACEHOLDER: one or two sentences introducing this artist.",
+      portrait: "assets/images/artist-eg-2.jpg", track: { title: "Placeholder track", info: "PLACEHOLDER: album, year or other track info.", cover: "assets/images/track-eg-2.jpg" } },
+  ] },
+  { id: "076", name: "Brazil", lat: -12, lng: -52, artists: [   // only one artist: no previous/next controls
+    { name: "Placeholder Artist H", city: "Placeholder City", intro: "PLACEHOLDER: one or two sentences introducing this artist.",
+      portrait: "assets/images/artist-br-1.jpg", track: { title: "Placeholder track", info: "PLACEHOLDER: album, year or other track info.", cover: "assets/images/track-br-1.jpg" } },
+  ] },
 ];
