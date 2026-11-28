@@ -1,0 +1,171 @@
+/* ===== Design tokens: edit colors and type here ===== */
+:root {
+  --black: #000;
+  --cyan: #66e8fd;      /* major headings, outlines, selected */
+  --magenta: #d02af0;   /* nav button, interactive accents */
+  --lilac: #dc7bf8;     /* secondary accent */
+  --white: #fff;
+  --gray: #c8c8c8;      /* placeholder gray */
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --nav-size: 56px;
+  --nav-gap: 16px;
+  --nav-clearance: calc(var(--nav-size) + var(--nav-gap) * 2 + env(safe-area-inset-bottom, 0px));
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0; min-height: 100vh; background: var(--black); color: var(--white);
+  font-family: var(--font); line-height: 1.5;
+}
+body[data-theme="light"] { background: var(--white); color: var(--black); }
+
+:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+body[data-theme="light"] :focus-visible { outline-color: var(--magenta); }
+main:focus { outline: none; }
+
+.skip-link {
+  position: fixed; left: 8px; top: -60px; z-index: 100; padding: .6rem 1rem;
+  background: var(--white); color: var(--black); border-radius: 8px; font-weight: 600;
+}
+.skip-link:focus { top: 8px; }
+
+/* Keeps content clear of the fixed nav button. */
+.screen {
+  min-height: 100vh; padding: 2rem clamp(1rem, 5vw, 4rem) calc(var(--nav-clearance) + 1rem);
+}
+.screen__title {
+  margin: 0 0 1.5rem; color: var(--cyan); font-weight: 300; letter-spacing: -.02em;
+  font-size: clamp(2.5rem, 9vw, 6.5rem); line-height: 1;
+}
+.screen__lead { margin: 0; color: var(--lilac); font-size: clamp(1.25rem, 3vw, 2rem); font-weight: 300; }
+body[data-theme="light"] .screen__title { color: var(--black); }
+
+/* ===== Placeholder block (other screens, until their stage) ===== */
+.placeholder {
+  width: min(100%, 44rem); padding: 1.25rem 1.5rem; text-align: left; margin-bottom: 1.5rem;
+  border: 2px dashed currentColor; border-radius: 12px; color: var(--gray);
+}
+body[data-theme="light"] .placeholder { color: #555; }
+.placeholder strong { display: block; color: var(--lilac); margin-bottom: .25rem; }
+body[data-theme="light"] .placeholder strong { color: var(--magenta); }
+.placeholder p { margin: 0; }
+
+/* CD motif, reused by later stages */
+.cd {
+  width: clamp(120px, 22vw, 220px); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, var(--black) 0 14%, transparent 14.5%),
+    conic-gradient(from 20deg, #e8e8e8, #9fdff0, #f1d0ff, #e8e8e8, #b8b8b8, #e8e8e8);
+}
+
+/* ===== Navigation: MAP  ARTISTS  [note = home]  PLAYLIST  ABOUT ===== */
+.nav { position: fixed; bottom: calc(var(--nav-gap) + env(safe-area-inset-bottom, 0px)); z-index: 50; height: var(--nav-size); width: min(92vw, 520px); }
+.nav[data-variant="center"] { left: 50%; transform: translateX(-50%); }
+.nav[data-variant="right"]  { right: calc(var(--nav-gap) + env(safe-area-inset-right, 0px)); }
+
+.nav__toggle {
+  position: absolute; z-index: 2; top: 0; width: var(--nav-size); height: var(--nav-size);
+  border: 0; border-radius: 50%; background: var(--magenta); color: var(--white);
+  display: grid; place-items: center; cursor: pointer;
+  box-shadow: 0 0 0 2px var(--black), 0 0 18px rgb(208 42 240 / .55);
+}
+.nav[data-variant="center"] .nav__toggle { left: calc(50% - var(--nav-size) / 2); }
+.nav[data-variant="right"]  .nav__toggle { right: 0; }
+.nav__toggle svg { width: 28px; height: 28px; }
+
+.nav__pill {
+  position: absolute; inset: 0; z-index: 1; margin: 0; padding: 0; list-style: none;
+  display: grid; align-items: center; background: var(--white); color: var(--black);
+  border-radius: 999px; box-shadow: 0 0 0 1px rgb(0 0 0 / .25), 0 6px 24px rgb(0 0 0 / .35);
+  transition: clip-path .3s ease, visibility 0s linear .3s; visibility: hidden;
+}
+/* Center: two items | button | two items. Equal columns keep the button centered. */
+.nav[data-variant="center"] .nav__pill { grid-template-columns: 1fr 1fr var(--nav-size) 1fr 1fr; clip-path: inset(0 50% 0 50% round 999px); }
+.nav[data-variant="center"] .nav__item:nth-child(3) { grid-column: 4; }
+.nav[data-variant="center"] .nav__item:nth-child(4) { grid-column: 5; }
+/* Right (playlist): all four items left of the button; pill grows leftward. */
+.nav[data-variant="right"] .nav__pill { grid-template-columns: repeat(4, 1fr) var(--nav-size); clip-path: inset(0 0 0 100% round 999px); }
+
+.nav[data-open="true"] .nav__pill { visibility: visible; clip-path: inset(0 0 0 0 round 999px); transition-delay: 0s; }
+
+.nav__link {
+  display: block; padding: .6rem .25rem; text-align: center; text-decoration: none; color: inherit;
+  font-size: clamp(.65rem, 2.8vw, .85rem); text-transform: uppercase; letter-spacing: .02em; border-radius: 999px;
+}
+.nav__link:hover { background: #eee; }
+.nav__link[aria-current="page"] { color: var(--magenta); font-weight: 700; }
+.nav__link:focus-visible { outline: 3px solid var(--magenta); outline-offset: -3px; }
+.nav__toggle:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+
+/* ===== Home screen ===== */
+.screen--home { padding: 2rem 0 0; }  /* timeline reserves its own bottom space for the nav */
+.intro { text-align: center; padding: 0 1rem 2rem; display: grid; justify-items: center; }
+.screen--home .screen__title { font-size: clamp(3.5rem, 14vw, 9rem); margin: 0 0 1.5rem; }
+.intro__text { max-width: 42rem; margin: 0; font-size: 1.05rem; }
+
+/* Player: sticky ONLY on the home screen (it only exists there). Being in normal flow,
+   it keeps its own space, so sticking causes no layout jump. */
+.player-sentinel { height: 1px; margin-bottom: -1px; }
+.player {
+  position: sticky; top: 0; z-index: 20; background: var(--black);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 1rem;
+  padding: .75rem clamp(.75rem, 4vw, 3rem) .25rem;
+}
+.player.is-stuck { box-shadow: 0 1px 0 rgb(102 232 253 / .45); }
+.player__track { display: flex; align-items: center; gap: .75rem; min-width: 0; font-size: .8rem; font-weight: 600; }
+.player__track div { min-width: 0; }
+.player__track span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player__cover { width: 3rem; height: 3rem; flex: none; background: #d9d9d9; object-fit: cover; }
+.player__controls { display: flex; align-items: center; gap: clamp(.5rem, 3vw, 2.25rem); color: var(--cyan); }
+.player__btn { background: none; border: 0; color: inherit; cursor: pointer; padding: .25rem; display: grid; place-items: center; border-radius: 50%; }
+.player__btn svg { width: 2.4rem; height: 2rem; }
+.player__play { width: 3.5rem; height: 3.5rem; background: #d9d9d9; border: 4px solid var(--cyan); color: #000; padding: 0; }
+.player__play svg { width: 1.6rem; height: 1.6rem; }
+.player__play[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.player__meta { text-align: right; font-size: .8rem; line-height: 1.3; }
+.player__status { grid-column: 1 / -1; margin: 0; min-height: 1.4em; text-align: center; font-size: .78rem; color: var(--lilac); }
+
+@media (max-width: 520px) {
+  .player { column-gap: .5rem; }
+  .player__track { gap: .4rem; font-size: .68rem; }
+  .player__cover { width: 2.25rem; height: 2.25rem; }
+  .player__controls { gap: .25rem; }
+  .player__btn svg { width: 1.9rem; }
+  .player__play { width: 3rem; height: 3rem; }
+  .player__meta { font-size: .7rem; }
+}
+
+/* Timeline: SVG line is drawn by js/home.js behind the entries. */
+.timeline { position: relative; overflow-x: clip; padding: 1.5rem 0 calc(var(--nav-clearance) + 7rem); --spine: 48px; }
+.timeline__line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.timeline__line path { fill: none; stroke: url(#tl-fade); stroke-width: 5; stroke-linecap: round; }
+.timeline__list { position: relative; list-style: none; margin: 0; padding: 0; }
+.timeline__item { display: flex; margin: 0 0 clamp(3rem, 9vh, 5.5rem); }
+.timeline__item--left  { padding-right: calc(50% + var(--spine)); }
+.timeline__item--right { padding-left:  calc(50% + var(--spine)); }
+
+.entry { flex: 1 1 auto; min-width: 0; background: var(--black); border: 1px solid rgb(102 232 253 / .6); border-radius: 999px; }
+.timeline__item--left .entry  { margin-left: -1.5rem; }
+.timeline__item--right .entry { margin-right: -1.5rem; }
+.entry__head {
+  display: flex; align-items: center; gap: .5rem; width: 100%; padding: .5rem 1.25rem; background: none; border: 0;
+  color: var(--white); font: 700 clamp(.9rem, 2.8vw, 1.3rem)/1.25 var(--font); text-align: left; cursor: pointer; border-radius: inherit;
+}
+.timeline__item--left .entry__head { padding-left: 2.5rem; }
+.entry__head svg { width: 1.2rem; height: 1.2rem; flex: none; color: var(--cyan); }
+.entry__head[aria-expanded="true"] svg { transform: rotate(180deg); }
+.entry__panel { padding: .25rem 1.5rem 1.5rem; }
+.timeline__item--left .entry__panel { padding-left: 2.75rem; }
+.entry__panel p { margin: 0; max-width: 38ch; }
+.entry[data-open="true"] { border-radius: 28px; border-color: var(--magenta); box-shadow: 0 0 0 1px var(--magenta), 0 0 22px rgb(208 42 240 / .55); }
+
+/* Phones: an open entry takes the full row width so its text stays readable. */
+@media (max-width: 640px) {
+  .timeline__item.is-open { padding-left: 1rem; padding-right: 1rem; }
+  .timeline__item.is-open .entry { margin-left: 0; margin-right: 0; }
+  .timeline__item.is-open .entry__head, .timeline__item.is-open .entry__panel { padding-left: 1.25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; animation: none !important; scroll-behavior: auto !important; }
+}
