@@ -14,7 +14,7 @@ const SCREENS = [
     text: "PLACEHOLDER: Stage 3 adds the interactive world map and artists by country." },
   { route: "/artists",  label: "Artists",  title: "Top artists",      theme: "dark",  navVariant: "center", cd: true,
     heading: "Top artists",
-    text: "PLACEHOLDER: Stage 4 adds the artist profile experience." },
+    text: "Artist spotlights: see ARTIST_SPOTLIGHTS below." },
   { route: "/playlist", label: "Playlist", title: "Build a playlist", theme: "dark",  navVariant: "right",  cd: false,
     heading: "Build a playlist",
     text: "PLACEHOLDER: Stage 5 adds track selection, reordering, removal and playback." },
@@ -150,4 +150,64 @@ const PLAYLIST_TRACKS = [
     cover: "assets/images/playlist-cover-6.jpg", audio: "assets/audio/playlist-track-6.mp3" },
   { id: "p7", title: "Placeholder song 7", artist: "Placeholder artist", bpm: 190, stats: "PLACEHOLDER stats",
     cover: "assets/images/playlist-cover-7.jpg", audio: "assets/audio/playlist-track-7.mp3" },
+];
+
+// ARTIST SPOTLIGHTS (the "Top artists" screen). Exactly one object per artist, shown in this order.
+// EVERYTHING BELOW IS PLACEHOLDER content: replace each value marked FILL IN. Add or remove artists freely.
+// Ideal setup: artist 1 belongs to homepage timeline period 1, artist 2 to period 2, and so on (see TIMELINE above).
+//   name      = FILL IN: artist name (shown huge across the top as a looping marquee moving right, cropped at the screen edges)
+//   era       = FILL IN: era / timeline period name (first line of the small magenta block)
+//   years     = FILL IN: years active, e.g. "Active since 20XX" (second line). Keep these three lines short: they sit in white beside the CD.
+//   hometown  = FILL IN: hometown or origin (third line)
+//   portrait  = FILL IN: image path in assets/images/ (left section of the CD; gray until the file exists)
+//   portraitFocus = OPTIONAL crop position inside that section, as "x% y%" (CSS object-position). "50% 25%" keeps the top-middle of the
+//               photo; "50% 50%" is centered; "20% 10%" favors the top-left. Adjust per artist until the face sits where you like.
+//   impact    = FILL IN: short introduction + their connection to hyperpop ("their impact", right side of the CD).
+//               Use a blank line (\n\n) between paragraphs. Long text scrolls inside its box.
+//   releases  = FILL IN: exactly three top releases (middle of the CD):
+//                 title = release title,  meta = short line such as "Album, 20XX",
+//                 cover = image path in assets/images/ (gray square until the file exists),
+//                 url   = optional link to the release ("" = not a link; a full https://... address opens in a new tab)
+// The CD surface is generated in CSS (no image needed) and shared with the map. Adjust its look with the --cd-* variables at the top of css/styles.css.
+const ARTIST_SPOTLIGHTS = [
+  { name: "Placeholder Artist 1", era: "Pre-2013 (Early Seeds)", years: "Placeholder years", hometown: "Placeholder hometown",
+    portrait: "assets/images/spotlight-1-portrait.jpg", portraitFocus: "50% 25%",
+    impact: "PLACEHOLDER: a short introduction to this artist and an explanation of their connection to hyperpop.",
+    releases: [
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-1-release-1.jpg", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-1-release-2.jpg", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-1-release-3.jpg", url: "" },
+    ] },
+  { name: "Placeholder Artist 2", era: "Placeholder period 2", years: "Placeholder years", hometown: "Placeholder hometown",
+    portrait: "assets/images/spotlight-2-portrait.jpg", portraitFocus: "50% 25%",
+    impact: "PLACEHOLDER: a short introduction to this artist and an explanation of their connection to hyperpop.",
+    releases: [
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-2-release-1.jpg", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-2-release-2.jpg", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-2-release-3.jpg", url: "" },
+    ] },
+  { name: "Placeholder Artist 3", era: "Placeholder period 3", years: "Placeholder years", hometown: "Placeholder hometown",
+    portrait: "assets/images/spotlight-3-portrait.jpg", portraitFocus: "50% 25%",
+    impact: "PLACEHOLDER: a short introduction to this artist and an explanation of their connection to hyperpop.",
+    releases: [
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-3-release-1.jpg", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-3-release-2.jpg", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-3-release-3.jpg", url: "" },
+    ] },
+  { name: "Placeholder Artist 4", era: "Placeholder period 4", years: "Placeholder years", hometown: "Placeholder hometown",
+    portrait: "assets/images/spotlight-4-portrait.jpg", portraitFocus: "50% 25%",
+    impact: "PLACEHOLDER: a short introduction to this artist and an explanation of their connection to hyperpop.",
+    releases: [
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-4-release-1.jpg", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-4-release-2.jpg", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-4-release-3.jpg", url: "" },
+    ] },
+  { name: "Placeholder Artist 5", era: "Placeholder period 5", years: "Placeholder years", hometown: "Placeholder hometown",
+    portrait: "assets/images/spotlight-5-portrait.jpg", portraitFocus: "50% 25%",
+    impact: "PLACEHOLDER: a short introduction to this artist and an explanation of their connection to hyperpop.",
+    releases: [
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-5-release-1.jpg", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-5-release-2.jpg", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-5-release-3.jpg", url: "" },
+    ] },
 ];

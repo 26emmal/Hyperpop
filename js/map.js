@@ -1,9 +1,12 @@
 // Map screen: real country shapes, music-note pins, zoom/pan, and the CD side panel.
 // Data: WORLD (js/world-data.js) and MAP_COUNTRIES (js/data.js). Uses esc() from js/home.js.
-const NOTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9" cy="19" rx="5.6" ry="4" transform="rotate(-22 9 19)"/><path d="M12.2 2.5h3.8v17.5h-3.8z"/><path d="M16 2.5c0 4.6 5.2 4.8 5.2 10.3-1.3-3-3.2-4.2-5.2-4.8z"/></svg>';
+// ONE continuous outline for the whole note (head + stem + flag merged), so the pink outline has no internal seams.
+const NOTE = '<svg viewBox="1.4 1.4 18.2 23.1" aria-hidden="true"><path d="M12.9 9.5 L14.1 9.9 L14.8 10.2 L15.5 10.6 L16.1 11.1 L16.7 11.8 L17.1 12.3 L17.6 13.1 L18.0 13.8 L18.0 13.2 L17.9 12.0 L17.8 11.5 L17.5 10.6 L17.1 9.7 L16.5 8.9 L14.6 6.7 L13.8 5.5 L13.1 4.1 L12.9 3.0 L9.6 3.0 L9.6 15.1 L8.8 15.1 L8.1 15.2 L7.3 15.3 L6.4 15.7 L5.7 16.0 L4.9 16.6 L4.3 17.1 L3.9 17.6 L3.4 18.3 L3.2 18.9 L3.0 19.5 L3.0 20.2 L3.1 20.8 L3.3 21.3 L3.7 21.7 L4.2 22.2 L5.2 22.7 L6.0 22.9 L7.2 22.9 L8.4 22.7 L9.6 22.3 L10.5 21.9 L11.5 21.1 L12.3 20.2 L12.8 19.3 L13.0 18.3 L13.0 17.8 L12.9 17.2Z"/></svg>';
 
 function renderMap(s) {
   const STRIP = 52, KMIN = 1.15, KMAX = 10, NAV_CLEAR = 92;   // KMIN = the initial view = furthest zoom-out
+  const ZOOM_SENSITIVITY = 0.0045;   // <<< mouse-wheel / trackpad zoom speed. Higher = faster zoom. (zoom limits are KMIN / KMAX above)
+  const ZOOM_SMOOTHING = 0.32;       // 0-1: how quickly the view catches up to the zoom target (1 = instant)
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
   const portrait = src => `<span class="portrait"><img src="${esc(src || "")}" alt="" onerror="this.style.opacity=0"></span>`;
@@ -117,7 +120,21 @@ function renderMap(s) {
   };
   mapEl.addEventListener("pointerup", endDrag);
   mapEl.addEventListener("pointercancel", endDrag);
-  mapEl.addEventListener("wheel", e => { e.preventDefault(); const r = mapEl.getBoundingClientRect(); zoomAt(view.k * Math.pow(1.0015, -e.deltaY), e.clientX - r.left, e.clientY - r.top, false); }, { passive: false });
+  // Wheel / trackpad zoom: each event nudges a zoom TARGET; the view eases toward it around the pointer.
+  let zTarget = null, zraf = 0;
+  function stepZoom() {
+    zraf = 0; if (!zTarget) return;
+    const d = zTarget.k - view.k, done = reduced() || Math.abs(d) < .003, k2 = done ? zTarget.k : view.k + d * ZOOM_SMOOTHING;
+    zoomAt(k2, zTarget.px, zTarget.py, false);
+    if (done) zTarget = null; else zraf = requestAnimationFrame(stepZoom);
+  }
+  mapEl.addEventListener("wheel", e => {
+    e.preventDefault();
+    const dy = clamp(e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1), -120, 120);   // one fast flick can't overshoot
+    const r = mapEl.getBoundingClientRect();
+    zTarget = { k: clamp((zTarget ? zTarget.k : view.k) * Math.exp(-dy * ZOOM_SENSITIVITY), KMIN, KMAX), px: e.clientX - r.left, py: e.clientY - r.top };
+    if (!zraf) zraf = requestAnimationFrame(stepZoom);
+  }, { passive: false });
   mapEl.addEventListener("keydown", e => {
     if (e.target !== mapEl) return;
     const st = cw * .12 / (sc * view.k);
@@ -147,8 +164,8 @@ function renderMap(s) {
     const R = Math.min(.9 * H, 1.35 * W), cy = .9 * H, Rh = .19 * R, pad = Math.max(14, .025 * R);
     geo = { W, H, R, cy, Rh, pad };
     cd.style.setProperty("--R", R + "px");
-    const hole = `radial-gradient(circle at 50% 50%, transparent ${Rh}px, #000 ${Rh + 1}px)`;   // the CD hole shows the map through
-    Object.assign(disc.style, { width: 2 * R + "px", height: 2 * R + "px", left: -R + "px", top: cy - R + "px", maskImage: hole, webkitMaskImage: hole });
+    // The transparent CD hole is a CSS mask (--cd-hole: 19% of the radius, in css/styles.css) and matches Rh above.
+    Object.assign(disc.style, { width: 2 * R + "px", height: 2 * R + "px", left: -R + "px", top: cy - R + "px" });
     Object.assign(content.style, { left: pad + "px", top: Math.max(12, cy - .88 * R) + "px", bottom: NAV_CLEAR + "px" });
     content.style.setProperty("--step", .045 * R + "px");
     content.style.setProperty("--hole-pad", Rh + 16 - pad + "px");
@@ -263,6 +280,6 @@ function renderMap(s) {
   return {
     el: root,
     start() { document.addEventListener("keydown", onKey); ro.observe(mapEl); measure(); paint(); },
-    destroy() { document.removeEventListener("keydown", onKey); ro.disconnect(); cancelAnimationFrame(raf); anims.forEach(a => a.cancel()); },
+    destroy() { document.removeEventListener("keydown", onKey); ro.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(zraf); anims.forEach(a => a.cancel()); },
   };
 }

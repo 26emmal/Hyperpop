@@ -10,7 +10,7 @@ function renderHome(s) {
   root.innerHTML = `
     <header class="intro">
       <p class="screen__lead">${esc(s.lead)}</p>
-      <h1 class="screen__title">${esc(s.heading)}</h1>
+      <h1 class="screen__title" data-glitch>${esc(s.heading)}</h1>
       <p class="intro__text">${esc(s.text)}</p>
     </header>
     <div class="player-sentinel" aria-hidden="true"></div>
@@ -51,6 +51,7 @@ function renderHome(s) {
 
   const q = sel => root.querySelector(sel);
   const observers = [];
+  let stopDots = null;   // LED dot-matrix background (js/effects.js)
   const audio = new Audio();
   audio.preload = "metadata";
 
@@ -143,7 +144,7 @@ function renderHome(s) {
 
   return {
     el: root,
-    start() { load(0); ro.observe(tl); drawLine(); if (document.fonts) document.fonts.ready.then(drawLine); },
-    destroy() { audio.pause(); audio.removeAttribute("src"); audio.load(); observers.forEach(o => o.disconnect()); },
+    start() { stopDots = startDotMatrix(root); load(0); ro.observe(tl); drawLine(); if (document.fonts) document.fonts.ready.then(drawLine); },
+    destroy() { if (stopDots) stopDots(); audio.pause(); audio.removeAttribute("src"); audio.load(); observers.forEach(o => o.disconnect()); },
   };
 }

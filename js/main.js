@@ -39,7 +39,7 @@ pill.addEventListener("click", e => { if (e.target.closest("a")) setOpen(false);
 
 // ---------- Screens ----------
 // Screens with their own script. Each returns { el, start(), destroy() }.
-const RENDERERS = { "/": renderHome, "/map": renderMap, "/playlist": renderPlaylist };
+const RENDERERS = { "/": renderHome, "/map": renderMap, "/playlist": renderPlaylist, "/artists": renderArtists };
 let current = null; // the active screen object, so it can clean up when you leave
 
 function show() {
@@ -48,18 +48,19 @@ function show() {
   const s = SCREENS.find(x => x.route === route) || SCREENS[0];
 
   if (RENDERERS[s.route]) {
-    current = RENDERERS[s.route](s);       // js/home.js, js/map.js, js/playlist.js
+    current = RENDERERS[s.route](s);       // js/home.js, js/map.js, js/playlist.js, js/artists.js
     main.replaceChildren(current.el);
     current.start();
   } else {
     main.innerHTML = `
       <section class="screen">
-        <h1 class="screen__title">${s.heading}</h1>
+        <h1 class="screen__title" data-glitch>${s.heading}</h1>
         <div class="placeholder"><strong>Placeholder</strong><p>${s.text}</p></div>
         ${s.cd ? '<div class="cd-shape" aria-hidden="true"></div>' : ""}
       </section>`;
   }
 
+  applyGlitch(main);                      // heading glitch hover (js/effects.js)
   document.body.dataset.theme = s.theme;
   nav.dataset.variant = s.navVariant;
   nav.querySelectorAll(".nav__link").forEach(a => {

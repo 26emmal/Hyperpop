@@ -1,12 +1,41 @@
 /* ===== Design tokens: edit colors and type here ===== */
+/* =====================================================================================
+   THEME: the main customization point. Change colors, fonts, motion and the CD look here.
+   ===================================================================================== */
 :root {
+  /* --- colors --- */
   --black: #000;
-  --cyan: #66e8fd;      /* major headings, outlines, selected */
-  --magenta: #d02af0;   /* nav button, interactive accents */
-  --lilac: #dc7bf8;     /* secondary accent */
-  --white: #fff;
-  --gray: #c8c8c8;      /* placeholder gray */
-  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --cyan: #66e8fd;        /* oversized headings, outlines, selected countries */
+  --cyan-bright: #a8f4ff; /* hover brightening of cyan things */
+  --magenta: #d02af0;     /* site-navigation button, accents */
+  --pink: #ff3cc7;        /* selected map pins */
+  --lilac: #dc7bf8;       /* secondary accent / small labels */
+  --white: #fff;          /* body text on black */
+  --gray: #c8c8c8;        /* placeholder gray */
+  --country-gray: #8f8f8f;
+
+  /* --- typography: put a web font FIRST in a stack to use it (see the commented <link> in index.html) --- */
+  --font-display: "Archivo", "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;   /* oversized headings */
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;   /* text, labels, controls */
+  --font: var(--font-body);
+  --display-weight: 700;  /* weight of oversized headings (light 300 ... black 900) */
+  --label-weight: 500;    /* small headings / labels */
+
+  /* --- motion (animations are switched off automatically for reduced-motion users) --- */
+  --dur-fast: .15s;       /* hover / press feedback */
+  --dur-med: .3s;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+
+  /* --- silver CD surface (generated in CSS, no image needed; used by the map CD and the artist-spotlight CD) --- */
+  --cd-light: #f1f3f6;    /* brightest metal */
+  --cd-mid: #cfd3da;      /* main silver */
+  --cd-dark: #a3a9b3;     /* darkest reflection (dark text must stay readable on it) */
+  --cd-sheen: .6;         /* strength of the white specular highlights, 0 to 1 */
+  --cd-rainbow: .3;       /* strength of the iridescent rainbow sheen, 0 to 1 */
+  --cd-rings: .09;        /* contrast of the fine concentric rings, 0 to 1 */
+  --cd-streaks: .5;       /* faint radial reflections (these make the spin visible), 0 to 1 */
+
+  /* --- layout --- */
   --nav-size: 56px;
   --nav-gap: 16px;
   --nav-clearance: calc(var(--nav-size) + var(--nav-gap) * 2 + env(safe-area-inset-bottom, 0px));
@@ -16,7 +45,7 @@
 html { color-scheme: dark; }
 body {
   margin: 0; min-height: 100vh; background: var(--black); color: var(--white);
-  font-family: var(--font); line-height: 1.5;
+  font-family: var(--font-body); line-height: 1.5;
 }
 body[data-theme="light"] { background: var(--white); color: var(--black); }
 
@@ -35,10 +64,10 @@ main:focus { outline: none; }
   min-height: 100vh; padding: 2rem clamp(1rem, 5vw, 4rem) calc(var(--nav-clearance) + 1rem);
 }
 .screen__title {
-  margin: 0 0 1.5rem; color: var(--cyan); font-weight: 300; letter-spacing: -.02em;
+  margin: 0 0 1.5rem; color: var(--cyan); font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.02em;
   font-size: clamp(2.5rem, 9vw, 6.5rem); line-height: 1;
 }
-.screen__lead { margin: 0; color: var(--lilac); font-size: clamp(1.25rem, 3vw, 2rem); font-weight: 300; }
+.screen__lead { margin: 0; color: var(--lilac); font-size: clamp(1.25rem, 3vw, 2rem); font-weight: var(--label-weight); }
 body[data-theme="light"] .screen__title { color: var(--black); }
 
 /* ===== Placeholder block (other screens, until their stage) ===== */
@@ -51,7 +80,7 @@ body[data-theme="light"] .placeholder { color: #555; }
 body[data-theme="light"] .placeholder strong { color: var(--magenta); }
 .placeholder p { margin: 0; }
 
-/* CD motif, reused by later stages */
+/* (unused leftover) */
 .cd-shape {
   width: clamp(120px, 22vw, 220px); aspect-ratio: 1; border-radius: 50%;
   background: radial-gradient(circle, var(--black) 0 14%, transparent 14.5%),
@@ -63,6 +92,8 @@ body[data-theme="light"] .placeholder strong { color: var(--magenta); }
 .nav[data-variant="center"] { left: 50%; transform: translateX(-50%); }
 .nav[data-variant="right"]  { right: calc(var(--nav-gap) + env(safe-area-inset-right, 0px)); }
 
+.nav { pointer-events: none; }   /* the empty nav box must not block taps on page controls under it */
+.nav__toggle, .nav__pill { pointer-events: auto; }
 .nav__toggle {
   position: absolute; z-index: 2; top: 0; width: var(--nav-size); height: var(--nav-size);
   border: 0; border-radius: 50%; background: var(--magenta); color: var(--white);
@@ -120,9 +151,27 @@ body[data-theme="light"] .placeholder strong { color: var(--magenta); }
 .player__controls { display: flex; align-items: center; gap: clamp(.5rem, 3vw, 2.25rem); color: var(--cyan); }
 .player__btn { background: none; border: 0; color: inherit; cursor: pointer; padding: .25rem; display: grid; place-items: center; border-radius: 50%; }
 .player__btn svg { width: 2.4rem; height: 2rem; }
-.player__play { width: 3.5rem; height: 3.5rem; background: #d9d9d9; border: 4px solid var(--cyan); color: #000; padding: 0; }
-.player__play svg { width: 1.6rem; height: 1.6rem; }
-.player__play[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+/* PLAY / PAUSE BUTTON (home player + playlist player): dark-silver metal disc, concentric highlights, teal ring + restrained glow. */
+.player__play {
+  --play-ring: var(--cyan); --play-top: .3;
+  position: relative; width: 3.5rem; height: 3.5rem; padding: 0; color: var(--white);
+  border: 4px solid var(--play-ring); border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 30%, rgb(255 255 255 / var(--play-top)), transparent 52%),                        /* top highlight */
+    repeating-radial-gradient(circle at 50% 50%, rgb(255 255 255 / .07) 0 1px, rgb(0 0 0 / .1) 1px 3px),             /* concentric rings */
+    radial-gradient(circle at 50% 42%, #69737f, #2c333d 60%, #12161c);                                              /* dark silver metal */
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16), inset 0 -7px 10px rgb(0 0 0 / .45), 0 0 10px rgb(102 232 253 / .35);   /* restrained teal glow */
+  transition: transform var(--dur-fast) var(--ease), border-color var(--dur-fast), filter var(--dur-fast);
+}
+.player__play svg { width: 1.5rem; height: 1.5rem; }
+.player__play .i-play path { fill: currentColor; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }   /* solid white play icon */
+.player__play .i-pause path { stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; }                     /* white pause bars, same weight */
+.player__play:hover:not(:disabled) { --play-ring: var(--cyan-bright); --play-top: .45; filter: brightness(1.12); }
+.player__play:active:not(:disabled) { transform: scale(.94); filter: brightness(.95); }
+.player__play[aria-disabled="true"], .player__play:disabled { opacity: .6; }   /* dimmed when there is no audio; still shows hover/press feedback */
+.player__play:disabled { opacity: .45; cursor: not-allowed; }
+.player__btn:not(.player__play):hover:not(:disabled) { color: var(--cyan-bright); }
+.player__btn:not(.player__play):active:not(:disabled) { transform: scale(.92); }
 .player__meta { text-align: right; font-size: .8rem; line-height: 1.3; }
 .player__status { grid-column: 1 / -1; margin: 0; min-height: 1.4em; text-align: center; font-size: .78rem; color: var(--lilac); }
 
@@ -177,56 +226,78 @@ body[data-theme="light"] .placeholder strong { color: var(--magenta); }
   .timeline__item.is-open .entry__head, .timeline__item.is-open .entry__panel { padding-left: 1.25rem; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; animation: none !important; scroll-behavior: auto !important; }
-}
 
 /* ===== Map screen ===== */
-:root { --pink: #ff3cc7; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .screen--map { position: relative; height: 100vh; height: 100dvh; min-height: 0; padding: 0; overflow: hidden; overflow: clip; --strip: 52px; }
 
 /* Scrolling headline strip (moves to the right) */
-.map-strip { position: absolute; inset: 0 0 auto 0; height: var(--strip); background: var(--black); overflow: hidden; z-index: 2; display: flex; align-items: center; }
+.map-strip { pointer-events: none; position: absolute; inset: 0 0 auto 0; height: var(--strip); background: var(--black); overflow: hidden; z-index: 2; display: flex; align-items: center; }
 .map-strip__track { display: flex; width: max-content; animation: strip-right 40s linear infinite; }
 .map-strip__group { display: flex; flex: none; }
-.map-strip__group span { flex: none; padding-right: .6em; color: var(--cyan); font: 800 clamp(1.4rem, 3.6vw, 2.2rem)/1 var(--font); white-space: nowrap; }
+.map-strip__group span { flex: none; padding-right: .6em; color: var(--cyan); font: 800 clamp(1.4rem, 3.6vw, 2.2rem)/1 var(--font-display); white-space: nowrap; }
 @keyframes strip-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
 
 .map { position: absolute; inset: var(--strip) 0 0 0; overflow: hidden; overflow: clip;  /* clip: focusing an off-screen pin must never scroll the map */ background: var(--black); cursor: grab; touch-action: none; }
 .map.is-dragging { cursor: grabbing; }
 .map:focus-visible { outline-offset: -4px; }
 .map__svg { display: block; width: 100%; height: 100%; }
-.country { fill: #8f8f8f; stroke: #bdbdbd; stroke-width: .5; vector-effect: non-scaling-stroke; }
+.country { fill: var(--country-gray); stroke: #bdbdbd; stroke-width: .5; vector-effect: non-scaling-stroke; }
 .country.has-data { fill: #b9b9b9; cursor: pointer; }   /* countries with artists are lighter than the rest */
 .country.is-hover, .country.is-selected { fill: var(--cyan); }   /* teal on pin hover; stays teal when selected */
 
 .pin { position: absolute; left: 0; top: 0; z-index: 0; width: 52px; height: 52px; margin: -26px 0 0 -26px; padding: 0; border: 0; border-radius: 50%; background: none; color: #000; cursor: pointer; display: grid; place-items: center; }
 .pin::before { content: ""; position: absolute; inset: 5px; z-index: -1; border-radius: 50%; background: rgb(255 255 255 / 0); transition: background .15s; }
 .pin:hover::before, .pin:focus-visible::before { background: rgb(255 255 255 / .4); }   /* big, obvious hit area */
-.pin svg { width: 36px; height: 36px; fill: currentColor; transition: transform .15s; }
+.pin svg { width: 36px; height: 36px; overflow: visible; transition: transform var(--dur-fast); }
+.pin svg path { fill: #14031a; stroke: var(--pink); stroke-width: 1.15; stroke-linejoin: round; }   /* unselected: dark fill, thin pink outline of the WHOLE note */
 .pin:hover svg { transform: scale(1.12); }
 .pin:focus-visible { outline: 3px solid var(--white); outline-offset: -2px; }
-.pin.is-selected svg { transform: scale(1.3); color: var(--pink); stroke: #000; stroke-width: 1.2; paint-order: stroke; }
+.pin.is-selected svg { transform: scale(1.22); }
+.pin.is-selected svg path { fill: var(--pink); stroke: none; }   /* selected: solid bright pink, slightly larger, no dark outline */
 
 .map-zoom { position: absolute; z-index: 3; top: calc(var(--strip) + 12px); right: 12px; display: grid; gap: 8px; }
-.map-zoom button { width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 2px solid var(--cyan); background: var(--black); color: var(--cyan); font: 600 1.4rem/1 var(--font); cursor: pointer; }
+.map-zoom button { transition: transform var(--dur-fast), background var(--dur-fast), color var(--dur-fast); width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 2px solid var(--cyan); background: var(--black); color: var(--cyan); font: 600 1.4rem/1 var(--font); cursor: pointer; }
 
 /* CD panel (a cropped disc; geometry is set in js/map.js) */
 .cd { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; color: #000; }
 .cd[hidden] { display: none; }
 .cd__roll { position: absolute; inset: 0; }
-.cd__disc { position: absolute; pointer-events: auto; border-radius: 50%; overflow: hidden; }   /* circle + hole mask set in js/map.js */
-/* REPLACE the CD look: drop your image at assets/images/cd-texture.png. If it is missing, the neutral gray below shows. */
-.cd__tex { position: absolute; inset: 0;
-  background: url("../assets/images/cd-texture.png") center / cover,
-    conic-gradient(from 30deg, #e4e4e4, #cdcdcd, #ececec, #c8c8c8, #e4e4e4); }
+/* The disc is a true circle (border-radius), so clicks outside its curved edge reach the map. */
+.cd__disc, .sp-disc { --cd-hole: 19%; border-radius: 50%; overflow: hidden;
+  -webkit-mask-image: radial-gradient(circle closest-side at 50% 50%, transparent calc(var(--cd-hole) - .2%), #000 var(--cd-hole));
+  mask-image: radial-gradient(circle closest-side at 50% 50%, transparent calc(var(--cd-hole) - .2%), #000 var(--cd-hole)); }   /* transparent center hole */
+.cd__disc { position: absolute; pointer-events: auto; }
+.sp-disc { --cd-hole: 30%; }
+
+/* SILVER CD SURFACE, built from CSS gradients (no image). One separate layer that rotates on its own; text and images sit above it.
+   Layers, top to bottom: rim, hub band, fine rings, wide rings, radial reflections, rainbow sheen, metallic highlights.
+   Tune everything with the --cd-* variables at the top of this file. */
+.cd__tex, .sp-tex { position: absolute; inset: 0; will-change: transform; pointer-events: none;
+  background:
+    radial-gradient(circle closest-side at 50% 50%, transparent 97%, rgb(255 255 255 / .7) 99%, rgb(105 111 123 / .55) 100%),
+    radial-gradient(circle closest-side at 50% 50%, transparent calc(var(--cd-hole) - 1%), rgb(255 255 255 / .5) var(--cd-hole), rgb(150 156 168 / .35) calc(var(--cd-hole) + 5%), transparent calc(var(--cd-hole) + 6%)),
+    repeating-radial-gradient(circle closest-side at 50% 50%, rgb(0 0 0 / var(--cd-rings)) 0 .5px, transparent .5px 2.4px),
+    repeating-radial-gradient(circle closest-side at 50% 50%, rgb(255 255 255 / calc(var(--cd-rings) * 1.4)) 0 .7px, transparent .7px 11px),
+    conic-gradient(from 8deg, transparent 0 12deg, rgb(255 255 255 / calc(var(--cd-streaks) * .9)) 12.2deg 12.7deg, transparent 13.2deg 61deg,
+      rgb(70 75 85 / calc(var(--cd-streaks) * .28)) 61.2deg 61.6deg, transparent 62deg 147deg, rgb(255 255 255 / calc(var(--cd-streaks) * .75)) 147.2deg 147.8deg,
+      transparent 148.3deg 236deg, rgb(70 75 85 / calc(var(--cd-streaks) * .25)) 236.3deg 236.7deg, transparent 237deg 301deg,
+      rgb(255 255 255 / calc(var(--cd-streaks) * .85)) 301.2deg 301.7deg, transparent 302.2deg),
+    conic-gradient(from 40deg, transparent 0deg, hsl(190 90% 72% / calc(var(--cd-rainbow) * .8)) 18deg, hsl(280 80% 78% / var(--cd-rainbow)) 32deg,
+      hsl(330 85% 78% / calc(var(--cd-rainbow) * .8)) 46deg, hsl(50 90% 78% / calc(var(--cd-rainbow) * .6)) 58deg, transparent 82deg, transparent 205deg,
+      hsl(160 80% 72% / calc(var(--cd-rainbow) * .7)) 222deg, hsl(260 80% 80% / calc(var(--cd-rainbow) * .9)) 240deg, hsl(320 80% 80% / calc(var(--cd-rainbow) * .7)) 256deg, transparent 282deg),
+    conic-gradient(from 20deg, var(--cd-mid), color-mix(in srgb, var(--cd-light) calc(var(--cd-sheen) * 100%), var(--cd-mid)) 24deg, var(--cd-dark) 58deg,
+      var(--cd-mid) 92deg, var(--cd-light) 118deg, var(--cd-mid) 150deg, var(--cd-dark) 188deg, color-mix(in srgb, var(--cd-light) calc(var(--cd-sheen) * 100%), var(--cd-mid)) 212deg,
+      var(--cd-mid) 244deg, var(--cd-dark) 278deg, var(--cd-light) 312deg, var(--cd-mid) 360deg); }
 .cd__content { position: absolute; right: 14px; display: flex; flex-direction: column; pointer-events: none; }
-.cd__content > * { pointer-events: auto; }
+/* Only real controls catch clicks; empty layout boxes let clicks fall through to the map beside the curved edge. */
+.cd__content > * { pointer-events: none; }
+.cd__content button, .cd__content a, .cd__list, .cd__body { pointer-events: auto; }
 .cd :focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+.cd__title:focus { outline: none; }   /* the heading only receives focus from code, to move screen-reader focus into the panel */
 
 .cd__head { display: flex; align-items: flex-start; gap: .5rem; }
-.cd__title { margin: 0; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font: 300 clamp(1.7rem, calc(var(--R) * .06), 3.2rem)/1.05 var(--font); text-transform: uppercase; }
+.cd__title { margin: 0; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font: 600 clamp(1.7rem, calc(var(--R) * .06), 3.2rem)/1.05 var(--font-display); text-transform: uppercase; }
 
 .cd__list { list-style: none; margin: clamp(.5rem, 2vh, 1.25rem) 0 0; padding: 0 .25rem 0 0; overflow-y: auto; display: flex; flex-direction: column; gap: .5rem; scrollbar-width: thin; }
 .cd__list li { margin-left: calc(var(--step) * min(var(--i, 0), 2)); }   /* rows step right to follow the disc curve */
@@ -239,6 +310,7 @@ body[data-theme="light"] .placeholder strong { color: var(--magenta); }
 .portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 .cd__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-top: .75rem; }
+.detail__top .portrait { -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent 100%); mask-image: radial-gradient(closest-side, #000 62%, transparent 100%); }   /* portrait fades into the CD */
 .detail__top { display: flex; align-items: flex-end; gap: 1rem; }
 .detail__name { overflow-wrap: anywhere; margin: 0; font: 300 clamp(1.4rem, calc(var(--R) * .05), 2.4rem)/1.1 var(--font); }
 .detail__city { margin: .15rem 0 0; }
@@ -257,7 +329,7 @@ body[data-theme="light"] .placeholder strong { color: var(--magenta); }
 .pl-title { font-size: clamp(2.2rem, 5vw, 3.6rem); margin: 0 0 1rem; }
 .pl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
 @media (max-width: 860px) { .pl { grid-template-columns: minmax(0, 1fr); } }
-.pl-h { margin: 0; color: var(--cyan); font-size: clamp(1.2rem, 2.4vw, 1.9rem); font-weight: 300; text-align: center; }
+.pl-h { margin: 0; color: var(--cyan); font-size: clamp(1.2rem, 2.4vw, 1.9rem); font-weight: var(--label-weight); text-align: center; }
 
 /* left: player */
 .pl-cover { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; max-height: 44vh; background: #c8c8c8; overflow: hidden; }
@@ -294,7 +366,7 @@ body[data-theme="light"] .placeholder strong { color: var(--magenta); }
 .pl-hint { margin: 0; min-height: 1.3em; color: var(--lilac); font-size: .85rem; text-align: center; }
 
 /* right: your mix */
-.mix__title { margin: 0; color: var(--cyan); font-size: clamp(1.4rem, 2.8vw, 2.1rem); font-weight: 300; }
+.mix__title { margin: 0; color: var(--cyan); font-size: clamp(1.4rem, 2.8vw, 2.1rem); font-weight: var(--label-weight); }
 .mix__note { margin: .15rem 0 .6rem; min-height: 1.3em; color: var(--lilac); font-size: .9rem; }
 .mix__box { position: relative; max-height: 24rem; overflow-y: auto; padding: 4px 0; scrollbar-width: thin; }
 .mix__box.is-target { outline: 2px dashed var(--cyan); outline-offset: 4px; }
@@ -319,3 +391,111 @@ body[data-theme="light"] .placeholder strong { color: var(--magenta); }
 .drag-ghost { position: fixed; left: 0; top: 0; z-index: 100; display: flex; align-items: center; gap: .6rem; padding: .3rem .8rem .3rem .3rem; max-width: 16rem; border: 1px solid var(--cyan); border-radius: 6px; background: var(--black); color: var(--white); box-shadow: 0 8px 24px rgb(0 0 0 / .6); pointer-events: none; }
 .drag-ghost .mix__cover { width: 3rem; height: 3rem; }
 body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+
+/* ===== Artist spotlight screen =====
+   Desktop: the CD is a circle centered on the bottom edge. --R (radius), --fs (name size) and the portrait shape (--sp-clip, --pt-*)
+   are set in js/artists.js, and every block is placed relative to the CD center. Narrow screens stack instead. */
+.screen--artists { position: relative; height: 100vh; height: 100dvh; min-height: 0; padding: 0; overflow: hidden; overflow: clip; touch-action: pan-y pinch-zoom; --fs: 90px; --R: 600px; --sp-clip: none; }
+.sp-disc { position: absolute; left: calc(50% - var(--R)); top: calc(100% - var(--R)); width: calc(var(--R) * 2); height: calc(var(--R) * 2); pointer-events: none; }
+.sp-slides { position: absolute; inset: 0; }
+.sp-slide { position: absolute; inset: 0; overflow: hidden; }
+.sp-slide > * { position: absolute; }
+
+/* Artist-name marquee: moves to the RIGHT. The track holds two identical groups and slides by exactly one group, so it loops with no jump. */
+.sp-name { top: 0; left: 0; right: 0; margin: 0; padding-top: .06em; overflow: hidden; color: var(--cyan); font: var(--display-weight) var(--fs)/1 var(--font-display); letter-spacing: -.02em; text-transform: uppercase; white-space: nowrap; }
+.sp-name__track { display: inline-flex; will-change: transform; animation: sp-marquee var(--marquee-secs, 40s) linear infinite; }
+.sp-name__group { display: flex; flex: none; }
+.sp-name__group > span { margin-right: .35em; }
+@keyframes sp-marquee { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+
+.sp-meta { left: 14px; top: calc(var(--fs) * .92 + 10px); width: var(--meta-w, 200px); color: var(--white); font-size: clamp(.95rem, calc(var(--R) * .029), 1.25rem); font-weight: 500; line-height: 1.3; }
+.sp-meta p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* one line each, so long text can't change the layout */
+.sp-meta p:first-child { font-weight: 700; }
+.sp-count { right: 14px; top: calc(var(--fs) * .92); margin: 0; color: var(--magenta); font-size: clamp(1.4rem, calc(var(--R) * .06), 3rem); font-weight: var(--label-weight); }
+.sp-h { margin: 0; width: fit-content; color: var(--magenta); font-size: clamp(1rem, calc(var(--R) * .034), 1.6rem); font-weight: var(--label-weight); }
+
+/* Portrait: fills the LEFT section only (CD curve outside, the divider line inside, around the hole). Crop it per artist with portraitFocus in js/data.js. */
+.sp-portrait { inset: 0; clip-path: var(--sp-clip); pointer-events: none; }
+.sp-portrait__box { position: absolute; left: var(--pt-x); top: var(--pt-y); width: var(--pt-w); height: var(--pt-h); background: #b0b0b0; }
+.sp-portrait__box img, .sp-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.sp-releases { left: calc(50% - var(--R) * .22); top: calc(100% - var(--R) * .975); width: calc(var(--R) * .45); color: #000; }
+.sp-releases .sp-h { margin-inline: auto; }
+.sp-rel { list-style: none; margin: calc(var(--R) * .02) 0 0; padding: 0; display: grid; gap: calc(var(--R) * .055); }
+.sp-rel__item { display: grid; grid-template-columns: calc(var(--R) * .14) minmax(0, 1fr); gap: calc(var(--R) * .04); align-items: center; color: inherit; text-decoration: none; }
+a.sp-rel__item:hover strong { text-decoration: underline; }
+.sp-cover { display: block; width: calc(var(--R) * .14); height: calc(var(--R) * .14); background: #a8a8a8; border: 1px solid #555; overflow: hidden; transition: transform var(--dur-fast); }
+a.sp-rel__item:hover .sp-cover { transform: scale(1.04); }
+a.sp-rel__item:active .sp-cover { transform: scale(.97); }
+.sp-rel__text { display: flex; flex-direction: column; min-width: 0; font-size: clamp(.72rem, calc(var(--R) * .019), 1rem); line-height: 1.3; }
+.sp-rel__text strong { font-size: 1.2em; font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.sp-rel__text span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: #222; }
+
+.sp-impact { left: calc(50% + var(--R) * .39); top: calc(100% - var(--R) * .69); width: calc(var(--R) * .31); color: #000; }
+.sp-impact__text { margin-top: calc(var(--R) * .03); max-height: calc(var(--R) * .5); overflow-y: auto; padding-right: .4rem; scrollbar-width: thin; font-size: clamp(.76rem, calc(var(--R) * .021), 1.05rem); line-height: 1.45; overflow-wrap: anywhere; }
+.sp-impact__text p { margin: 0 0 .7em; }
+.sp-impact__text:focus-visible, .sp-releases a:focus-visible { outline: 3px solid #000; outline-offset: 3px; }
+
+.sp-arrow { position: fixed; z-index: 10; bottom: 20px; width: 3.2rem; height: 3.2rem; padding: .4rem; border: 0; background: none; color: var(--magenta); cursor: pointer; transition: transform var(--dur-fast), color var(--dur-fast); }
+.sp-arrow svg { width: 100%; height: 100%; }
+.sp-prev { left: 8px; } .sp-next { right: 8px; }
+.sp-arrow:hover:not(:disabled) { color: var(--lilac); }
+.sp-arrow:active:not(:disabled) { transform: scale(.92); }
+.sp-arrow:disabled { opacity: .22; cursor: not-allowed; }
+.sp-arrow:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+
+/* Narrow screens: the CD becomes a silver panel and the sections stack; the page scrolls vertically. */
+.screen--artists.is-narrow { height: auto; min-height: 100vh; overflow: visible; }
+.is-narrow .sp-disc { left: 0; width: 100%; top: calc(var(--fs) * .95 + 5.2rem); height: auto; bottom: 0; border-radius: 40px 40px 0 0; -webkit-mask-image: none; mask-image: none; }
+.is-narrow .sp-tex { transform: none !important; }
+.is-narrow .sp-slides { position: relative; display: grid; }
+.is-narrow .sp-slide { position: relative; inset: auto; grid-area: 1 / 1; display: flex; flex-direction: column; gap: 1.5rem; overflow: visible;
+  padding: calc(var(--fs) * .95 + 5.8rem) 1.25rem 7.5rem; }
+.is-narrow .sp-slide > * { position: static; }
+.is-narrow .sp-name { position: absolute; }
+.is-narrow .sp-meta { position: absolute; left: 14px; right: 90px; top: calc(var(--fs) * .95 + .4rem); width: auto; font-size: 1rem; }
+.is-narrow .sp-count { position: absolute; top: calc(var(--fs) * .95); font-size: 1.8rem; }
+.is-narrow .sp-portrait { width: min(62%, 14rem); aspect-ratio: 3 / 4; margin: 0 auto; clip-path: none; background: #b0b0b0; }
+.is-narrow .sp-portrait__box { position: static; width: 100%; height: 100%; }
+.is-narrow .sp-h { font-size: 1.3rem; color: #a01ab8; }
+.is-narrow .sp-releases, .is-narrow .sp-impact { width: auto; }
+.is-narrow .sp-releases .sp-h { margin-inline: 0; }
+.is-narrow .sp-rel { gap: 1rem; margin-top: .75rem; }
+.is-narrow .sp-rel__item { grid-template-columns: 4.5rem minmax(0, 1fr); gap: 1rem; }
+.is-narrow .sp-cover { width: 4.5rem; height: 4.5rem; }
+.is-narrow .sp-rel__text { font-size: .9rem; }
+.is-narrow .sp-impact__text { max-height: none; font-size: .95rem; margin-top: .5rem; }
+
+/* ===== Effects (js/effects.js) ===== */
+.screen--home { position: relative; isolation: isolate; }
+.dotfield { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }   /* behind content, never intercepts clicks */
+[data-glitch] { position: relative; }
+.glitch__ghost { position: absolute; inset: 0; display: none; overflow: hidden; pointer-events: none; color: var(--cyan); letter-spacing: inherit; line-height: inherit; text-align: inherit;
+  text-shadow: 2px 0 var(--magenta), -2px 0 var(--cyan-bright); }   /* the glitch copy never changes the heading's size */
+[data-glitch].is-glitching { color: transparent; }
+[data-glitch].is-glitching .glitch__ghost { display: block; }
+
+/* ===== Interactive states, shared. Hover = brighter / outlined. Selected = filled or colored. Press = tiny inward scale. ===== */
+.entry { transition: border-color var(--dur-fast), background var(--dur-fast); }
+.entry:not([data-open="true"]):hover { border-color: var(--cyan); background: #06151a; }
+.entry__head:active { transform: scale(.985); }
+.car__cover, .mix__cover, .song-cover { transition: transform var(--dur-fast), outline-color var(--dur-fast), filter var(--dur-fast); }
+.car__item:hover .car__cover { outline: 2px solid rgb(102 232 253 / .75); outline-offset: 2px; filter: brightness(1.12); }
+.car__item[aria-current="true"]:hover .car__cover { outline: 3px solid var(--cyan); }
+.car__item:active .car__cover { transform: scale(.96); }
+.mix__row { transition: background var(--dur-fast); }
+.mix__row:hover { background: #0d0d0d; }
+.mix__main:hover .mix__cover { filter: brightness(1.15); }
+.mix__main:active .mix__cover { transform: scale(.97); }
+.pl-addbtn, .mix__x, .mix__move button, .pager button, .artist-row { transition: transform var(--dur-fast), background var(--dur-fast), color var(--dur-fast); }
+.pl-addbtn:active:not(:disabled), .mix__x:active, .mix__move button:active:not(:disabled), .pager button:active, .artist-row:active, .map-zoom button:active { transform: scale(.95); }
+.mix__x:hover { color: var(--pink); }
+.mix__move button:hover:not(:disabled) { color: var(--cyan-bright); }
+.map-zoom button:hover { background: var(--cyan); color: #000; }
+.nav__toggle { transition: filter var(--dur-fast), transform var(--dur-fast); }
+.nav__toggle:hover { filter: brightness(1.12); }
+.nav__toggle:active { transform: scale(.94); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; animation: none !important; scroll-behavior: auto !important; }
+}

@@ -21,7 +21,7 @@ function renderPlaylist(s) {
   const root = document.createElement("section");
   root.className = "screen screen--playlist";
   root.innerHTML = `
-    <h1 class="screen__title pl-title">${esc(s.heading)}</h1>
+    <h1 class="screen__title pl-title" data-glitch>${esc(s.heading)}</h1>
     <div class="pl">
       <section class="pl-player" aria-label="Player">
         <!-- big player image: shows the current track's cover from js/data.js -->
