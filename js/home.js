@@ -4,6 +4,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 const TRI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5H21L12 20Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>';
 const SKIP = (flip) => `<svg viewBox="0 0 48 32" aria-hidden="true"${flip ? ' style="transform:scaleX(-1)"' : ""}><path d="M22 4L4 16L22 28ZM44 4L26 16L44 28Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>`;
 
+let homeAutoplayDone = false;   // the player auto-starts only the FIRST time the home screen appears after the site loads
+
 function renderHome(s) {
   const root = document.createElement("section");
   root.className = "screen screen--home";
@@ -17,7 +19,7 @@ function renderHome(s) {
     <div class="player" role="group" aria-label="Music player">
       <div class="player__track">
         <span class="player__cover"><img alt=""></span>
-        <div><span class="player__title"></span><span class="player__artist"></span></div>
+        <div><span class="player__title"></span><span class="player__artist"></span><span class="player__year" hidden></span></div>
       </div>
       <div class="player__controls">
         <button class="player__btn" data-act="prev" type="button" aria-label="Previous track">${SKIP(false)}</button>
@@ -41,7 +43,7 @@ function renderHome(s) {
             <button class="entry__head" type="button" aria-expanded="false" aria-controls="entry-${i}" data-side="${side}"><span>${esc(t.label)}</span>${TRI}</button>
             <div class="entry__panel" id="entry-${i}" hidden>
               <p>${esc(t.text)}</p>
-              ${(t.artists || []).length ? `<ul class="entry__artists" aria-label="Highlighted artists">${t.artists.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+              ${(t.artists || []).length ? `<div class="entry__notable"><span class="entry__label">Notable Artists:</span><ul class="entry__artists" role="list" aria-label="Notable artists">${t.artists.map(a => `<li>${esc(a)}</li>`).join("")}</ul></div>` : ""}
               ${(t.songs || []).length ? `<div class="entry__songs">${t.songs.slice(0, 2).map(g => `<figure class="song"><span class="song__cover"><img src="${esc(g.cover || "")}" alt="" onerror="this.style.opacity=0"></span><figcaption><strong>${esc(g.title)}</strong><span>${esc(g.artist)}</span></figcaption></figure>`).join("")}</div>` : ""}
             </div>
           </article>
@@ -69,33 +71,55 @@ function renderHome(s) {
     status.textContent = msg || "";
     showTime();
   }
-  function load(i) {
+  function load(i, autoplay) {
     idx = (i + PLAYER_TRACKS.length) % PLAYER_TRACKS.length;
     const t = PLAYER_TRACKS[idx];
     audio.pause(); setPlaying(false); setReady(false, "");
     q(".player__title").textContent = t.title;
     q(".player__artist").textContent = t.artist;
     q(".player__bpm").textContent = t.bpm + " BPM";
+    const yr = q(".player__year"); yr.textContent = t.year || ""; yr.hidden = !t.year;   // release year (PLAYER_TRACKS[].year in js/data.js)
     const img = q(".player__cover img");
     img.style.opacity = "0";                            // gray box shows until a real cover loads
     img.onload = () => { img.style.opacity = "1"; };
     img.onerror = () => { img.style.opacity = "0"; };
     img.src = t.cover;
-    audio.src = t.audio; audio.load();
+    SiteAudio.setSource(t.audio);
+    if (autoplay) tryPlay();
+  }
+  // PLAYBACK STATE: skipping tracks keeps the state. `wantPlay` means "the player should be playing": it is true on first load,
+  // turns false when YOU press pause, and true again when you press play. Next/previous/ended continue playing only if it is true.
+  let wantPlay = false, disarm = null;
+  function tryPlay() {
+    audio.play().catch(err => {
+      if (err.name === "NotAllowedError") armFirstGesture();               // browser blocked autoplay: start on the first permitted interaction
+      else if (err.name !== "AbortError") setReady(false, status.textContent || "This audio file could not be played.");
+    });
+  }
+  function armFirstGesture() {
+    if (disarm) return;
+    const evs = ["pointerdown", "pointerup", "keydown", "touchend"];
+    const go = e => {
+      if (e.target.closest && e.target.closest(".player__btn")) return;      // the player's own buttons handle themselves
+      stop(); if (wantPlay && audio.paused) tryPlay();                        // if the browser still refuses (e.g. touch pointerdown), it re-arms
+    };
+    const stop = () => { evs.forEach(t => window.removeEventListener(t, go, true)); disarm = null; };
+    evs.forEach(t => window.addEventListener(t, go, true)); disarm = stop;
   }
   sess.on("loadedmetadata", () => setReady(true, ""));
+  sess.on("durationchange", () => showTime());
   sess.on("error", () => setReady(false, "No playable audio found. Add a file at " + PLAYER_TRACKS[idx].audio));
-  sess.on("play", () => setPlaying(true));
+  sess.on("play", () => { setPlaying(true); if (disarm) disarm(); });
   sess.on("pause", () => setPlaying(false));
   sess.on("timeupdate", showTime);
-  sess.on("ended", () => { load(idx + 1); });
+  sess.on("ended", () => load(idx + 1, true));   // a finished song moves on to the next one and keeps playing
   q(".player").addEventListener("click", e => {
     const b = e.target.closest("[data-act]"); if (!b) return;
-    if (b.dataset.act === "prev") load(idx - 1);
-    else if (b.dataset.act === "next") load(idx + 1);
-    else if (!ready) status.textContent = "No playable audio found. Add a file at " + PLAYER_TRACKS[idx].audio;
-    else if (audio.paused) audio.play().catch(() => setReady(false, "This audio file could not be played."));
-    else audio.pause();
+    if (b.dataset.act === "prev") load(idx - 1, wantPlay || !audio.paused);     // playing stays playing, paused stays paused
+    else if (b.dataset.act === "next") load(idx + 1, wantPlay || !audio.paused);
+    else if (!ready) { status.textContent = "No playable audio found. Add a file at " + PLAYER_TRACKS[idx].audio; wantPlay = true; }
+    else if (audio.paused) { wantPlay = true; audio.play().catch(() => setReady(false, "This audio file could not be played.")); }
+    else { wantPlay = false; audio.pause(); }
   });
 
   // ---------- Timeline expand/collapse ----------
@@ -144,7 +168,8 @@ function renderHome(s) {
 
   return {
     el: root,
-    start() { stopDots = startDotMatrix(root); load(0); ro.observe(tl); drawLine(); if (document.fonts) document.fonts.ready.then(drawLine); },
-    destroy() { if (stopDots) stopDots(); wiggle.destroy(); sess.end(); observers.forEach(o => o.disconnect()); },
+    start() { stopDots = startDotMatrix(root); wantPlay = !homeAutoplayDone; load(0, wantPlay); homeAutoplayDone = true;   // default state: playing (starts on first interaction if the browser blocks autoplay)
+       ro.observe(tl); drawLine(); if (document.fonts) document.fonts.ready.then(drawLine); },
+    destroy() { if (disarm) disarm(); if (stopDots) stopDots(); wiggle.destroy(); sess.end(); observers.forEach(o => o.disconnect()); },
   };
 }

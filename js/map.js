@@ -247,7 +247,7 @@ function renderMap(s) {
       <div class="cd__intro" data-fit tabindex="0" role="region" aria-label="About ${esc(a.name)}"><p>${esc(a.intro)}</p></div>
       <div class="track" data-fit>${portrait(a.track.cover)}<div class="track__text"><span>Featured track</span><strong>${esc(a.track.title)}</strong><span>${esc(a.track.info)}</span></div></div>`;
     const photo = document.createElement("div"); photo.className = "cd__photo";
-    photo.innerHTML = `<div class="cd__photo-frame"><div class="cd__photo-ph"><span>PHOTO PLACEHOLDER<small>add a large photo: "photo" in js/data.js</small></span></div><img alt="" style="object-position:${esc(focus)};transform-origin:${esc(focus)};transform:scale(${zoom})"></div>`;
+    photo.innerHTML = `<div class="cd__photo-frame"><div class="cd__photo-ph"><span>PHOTO PLACEHOLDER<small>add a large photo: "photo" in js/data.js</small></span></div><img alt="" style="object-position:${esc(focus)};transform-origin:${esc(focus)};transform:translate(${Number(a.photoX) || 0}%, ${Number(a.photoY) || 0}%) scale(${zoom})"></div>`;
     const img = photo.querySelector("img"), ph = photo.querySelector(".cd__photo-ph span");
     img.addEventListener("load", () => { if (img.naturalWidth < CD_PHOTO.minWidth) { img.style.opacity = 0; ph.innerHTML = `PHOTO TOO SMALL<small>use an image at least ${CD_PHOTO.minWidth}px wide</small>`; } });
     img.addEventListener("error", () => { img.style.opacity = 0; });

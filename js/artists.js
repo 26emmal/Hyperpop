@@ -81,6 +81,11 @@ function renderArtists(s) {
       const m = b.querySelector(".sp-rel__meta"); m.textContent = on && unavail ? "Audio file not found" : m.dataset.meta;
     });
   }
+  function stopRelease() {                                   // changing artist stops the playing release and clears its selection
+    if (!selected) return;
+    audio.pause(); try { audio.currentTime = 0; } catch (_) {}
+    selected = null; unavail = false; live.textContent = ""; syncReleases();
+  }
   function playRelease(a, r) {
     const rel = ARTIST_SPOTLIGHTS[a].releases[r];
     if (selected && selected.a === a && selected.r === r && !unavail) {      // same release again: pause / resume
@@ -90,7 +95,7 @@ function renderArtists(s) {
     selected = { a, r }; unavail = false;
     audio.pause();                                                           // replaces whatever was playing: songs never overlap
     if (!rel.audio) { unavail = true; live.textContent = "No audio file is set for this release."; return syncReleases(); }
-    audio.src = rel.audio; audio.load();
+    SiteAudio.setSource(rel.audio);
     audio.play().catch(err => { if (err.name !== "AbortError") { unavail = true; audio.pause(); syncReleases(); } });
     live.textContent = "Playing " + rel.title; syncReleases();
   }
@@ -101,6 +106,7 @@ function renderArtists(s) {
   // ---------- Wipe + CD spin (circular) ----------
   function go(dir) {
     if (busy || N < 2) return;
+    stopRelease();
     const to = (idx + dir + N) % N;                                          // wraps: 5 -> 1 and 1 -> 5, the wipe keeps the direction you asked for
     const out = current, inn = makeSlide(to); current = inn;
     idx = to; updateUI();

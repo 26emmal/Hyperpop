@@ -11,7 +11,7 @@ function renderPlaylist(s) {
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
   // Builds a cover image with a gray placeholder behind it (shows when the file at `src` is missing):
-  const cover = src => `<span class="mix__cover"><img src="${esc(src || "")}" alt="" onerror="this.style.opacity=0"></span>`;
+  const cover = src => `<span class="mix__cover"><img src="${esc(src || "")}" alt="" draggable="false" onerror="this.style.opacity=0"></span>`;
   const BARS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
   const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg>';
 
@@ -21,8 +21,8 @@ function renderPlaylist(s) {
   const root = document.createElement("section");
   root.className = "screen screen--playlist";
   root.innerHTML = `
-    <h1 class="screen__title pl-title" data-glitch>${esc(s.heading)}</h1>
     <div class="pl">
+      <h1 class="screen__title pl-title" data-glitch>${esc(s.heading)}</h1>
       <section class="pl-player" aria-label="Player">
         <!-- big player image: shows the current track's cover from js/data.js -->
         <div class="pl-cover"><img alt="" onerror="this.style.opacity=0"><p class="pl-cover__empty" hidden></p></div>
@@ -43,7 +43,7 @@ function renderPlaylist(s) {
         <h2 class="pl-h">Drag tracks to add</h2>
         <div class="car" role="group" aria-label="Track carousel. Left and right arrow keys change the centered track.">
           <!-- carousel covers: image = PLAYLIST_TRACKS[n].cover in js/data.js -->
-          ${PLAYLIST_TRACKS.map((t, i) => `<button class="car__item" type="button" data-i="${i}" aria-label="${esc(t.title)}, ${esc(t.artist)}"><span class="car__cover"><img src="${esc(t.cover)}" alt="" onerror="this.style.opacity=0"></span><span class="car__name">${esc(t.title)}</span></button>`).join("")}
+          ${PLAYLIST_TRACKS.map((t, i) => `<button class="car__item" type="button" data-i="${i}" aria-label="${esc(t.title)}, ${esc(t.artist)}"><span class="car__cover"><img src="${esc(t.cover)}" alt="" draggable="false" onerror="this.style.opacity=0"></span><span class="car__name">${esc(t.title)}</span></button>`).join("")}
         </div>
         <div class="pl-add"><button class="pl-addbtn" type="button"></button><p class="pl-hint" role="status"></p></div>
         <h2 class="mix__title">Your mix - <span class="mix__count"></span></h2>
@@ -87,15 +87,24 @@ function renderPlaylist(s) {
   function updateAdd() {
     const t = PLAYLIST_TRACKS[focus], inMix = mix.includes(t.id), full = mix.length >= MAX;
     addBtn.textContent = `Add \u201c${t.title}\u201d to mix`;
-    addBtn.disabled = inMix || full;
-    hint.textContent = inMix ? "Already in your mix." : full ? `Your mix is full (${MAX} of ${MAX}). Remove a track to add another.` : "";
+    addBtn.setAttribute("aria-disabled", String(inMix || full));   // stays clickable so a click can explain why nothing was added
+    hint.textContent = "";
   }
-  addBtn.addEventListener("click", () => addTrack(PLAYLIST_TRACKS[focus].id, mix.length));
+  addBtn.addEventListener("click", () => {
+    const id = PLAYLIST_TRACKS[focus].id;
+    if (mix.length >= MAX) return flash(FULL_MSG);
+    if (mix.includes(id)) return flash("That track is already in your mix.");
+    addTrack(id, mix.length);
+  });
+  // The pink note under "Your mix" is empty until the user actually TRIES to add something that can't be added.
+  const FULL_MSG = `Your mix is full (${MAX} of ${MAX}). Remove a track to add another.`;
+  let flashTimer = 0;
+  function flash(msg) { renderNote(msg); live(msg); clearTimeout(flashTimer); flashTimer = setTimeout(() => renderNote(), 3500); }
 
   // ---------- Your mix ----------
   const snapshot = () => Object.fromEntries([...list.children].map(r => [r.dataset.id, r.getBoundingClientRect().top]));
   function renderNote(extra) {
-    note.textContent = extra || (mix.length >= MAX ? `Your mix is full (${mix.length} of ${MAX}). Remove a track to add another.` : `Room for ${MAX - mix.length} more.`);
+    note.textContent = extra || "";
   }
   function renderMix(before) {
     const n = mix.length;
@@ -170,11 +179,11 @@ function renderPlaylist(s) {
     const dup = drag.add && mix.includes(drag.id), full = drag.add && mix.length >= MAX;
     box.classList.toggle("is-target", inside && !dup && !full);
     if (!inside || dup || full) {
-      drag.idx = null; line.hidden = true;
-      renderNote(inside && full ? `Your mix is full (${MAX} of ${MAX}). Remove a track to add another.` : inside && dup ? "That track is already in your mix." : undefined);
+      drag.idx = null; line.hidden = true; drag.over = inside ? (full ? FULL_MSG : dup ? "That track is already in your mix." : null) : null;
+      renderNote(inside && full ? FULL_MSG : inside && dup ? "That track is already in your mix." : undefined);
       return;
     }
-    renderNote();
+    drag.over = null; renderNote();
     if (box.scrollHeight > box.clientHeight) { if (e.clientY < br.top + 28) box.scrollTop -= 12; else if (e.clientY > br.bottom - 28) box.scrollTop += 12; }
     const rows = [...list.children].filter(r => !r.classList.contains("is-dragging"));
     const idx = rows.filter(r => { const b = r.getBoundingClientRect(); return e.clientY > b.top + b.height / 2; }).length;
@@ -198,9 +207,11 @@ function renderPlaylist(s) {
     box.classList.remove("is-target"); line.hidden = true; renderNote();
     list.querySelector(".is-dragging")?.classList.remove("is-dragging");
     suppress = true; setTimeout(() => { suppress = false; }, 0);
+    if (drop && d.add && d.over) flash(d.over);   // dropped on the mix but it can't take it: say why
     if (drop && d.idx !== null) { if (d.add) addTrack(d.id, d.idx); else moveTrack(d.id, d.idx); }
   }
   const onUp = e => { if (drag && e.pointerId === drag.pid) endDrag(e.type === "pointerup"); };
+  root.addEventListener("dragstart", e => e.preventDefault());   // never start the browser's own image drag
   const onKey = e => { if (e.key === "Escape" && drag?.on) endDrag(false); };
 
   // ---------- Player (state mirrors the real <audio> element; one element = one track at a time) ----------
@@ -209,7 +220,7 @@ function renderPlaylist(s) {
   const missing = () => `No playable audio found for \u201c${byId[current].title}\u201d. Add a file at ${byId[current].audio}`;
   const setStatus = m => { status.textContent = m || ""; };
   function paintTime() {
-    const cur = scrub ? +range.value : audio.currentTime || 0, dur = audio.duration;
+    const cur = scrub ? +range.value : seekTo !== null ? seekTo : audio.currentTime || 0, dur = audio.duration;
     const ok = ready && isFinite(dur) && dur > 0;
     if (ok) { range.max = dur; if (!scrub) range.value = cur; }
     else { range.max = 0; range.value = 0; }
@@ -235,7 +246,7 @@ function renderPlaylist(s) {
   }
   function load(id, autoplay) {
     current = id; failed = false; ready = false; scrub = false; audio.pause(); setStatus("");
-    if (id) { audio.src = byId[id].audio; audio.load(); } else { audio.removeAttribute("src"); audio.load(); }
+    if (id) { SiteAudio.setSource(byId[id].audio); } else { audio.removeAttribute("src"); audio.load(); }
     paintPlayer();
     if (id && autoplay) play();
   }
@@ -264,12 +275,25 @@ function renderPlaylist(s) {
     load(mix[clamp(prevIdx, 0, mix.length - 1)], false);   // current track was removed: queue the one now in its place (not playing)
   }
   sess.on("loadedmetadata", () => { ready = true; failed = false; setStatus(""); range.disabled = false; paintTime(); });
+  sess.on("durationchange", () => paintTime());
   sess.on("error", () => { if (!current) return; failed = true; ready = false; setStatus(missing()); paintPlayer(); });
   sess.on("play", paintPlay); sess.on("pause", paintPlay);
   sess.on("timeupdate", paintTime);
   sess.on("ended", () => step(1, true));    // advance in displayed order
-  range.addEventListener("input", () => { scrub = true; audio.currentTime = +range.value; paintTime(); });
-  range.addEventListener("change", () => { scrub = false; paintTime(); });
+  // SCRUBBING: while you drag, only the time labels follow the thumb. The song seeks ONCE when you let go and keeps playing from there.
+  // The bar holds the chosen position until the browser confirms the seek, so it never flashes back to the old spot.
+  let seekTo = null, seekTimer = 0;
+  range.addEventListener("input", () => { scrub = true; paintTime(); });
+  range.addEventListener("change", () => {
+    seekTo = +range.value; scrub = false;
+    audio.currentTime = seekTo;
+    clearTimeout(seekTimer); clearTimeout(flashTimer); seekTimer = setTimeout(() => { seekTo = null; paintTime(); }, 1500);   // safety: never stay stuck
+    paintTime();
+  });
+  sess.on("seeked", () => {
+    if (seekTo !== null && Math.abs(audio.currentTime - seekTo) > 1.5) setStatus("This audio file can't be skipped ahead here (the server may not support it).");
+    seekTo = null; clearTimeout(seekTimer); clearTimeout(flashTimer); paintTime();
+  });
   q(".pl-controls").addEventListener("click", e => {
     const b = e.target.closest("[data-p]"); if (!b || b.disabled) return;
     if (b.dataset.p === "play") togglePlay(); else step(b.dataset.p === "next" ? 1 : -1, false);
@@ -320,7 +344,7 @@ function renderPlaylist(s) {
     destroy() {
       ["pointermove", "pointerup", "pointercancel"].forEach(ev => document.removeEventListener(ev, ev === "pointermove" ? onMove : onUp));
       document.removeEventListener("keydown", onKey); document.body.classList.remove("is-dragging");
-      ro.disconnect(); roW.disconnect(); cancelAnimationFrame(wRaf); sess.end();
+      ro.disconnect(); roW.disconnect(); cancelAnimationFrame(wRaf); clearTimeout(seekTimer); clearTimeout(flashTimer); sess.end();
     },
   };
 }

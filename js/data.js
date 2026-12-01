@@ -25,22 +25,27 @@ const SCREENS = [
 
 // HOME PLAYER TRACKS. Replace the paths with your own files in assets/.
 // If a file is missing, the player says so instead of pretending to play.
+// ===== EDITED (this round) =====
+// Each track now has a `year` field: the release year shown under the song title and artist.
+// I only filled in years that YOUR OWN data.js already states (BIPP 2013, Vroom Vroom 2016, money machine = 1000 gecs 2019).
+// The rest are left as "" for you to fill in, e.g. year: "1997". An empty year simply hides that line.
 const PLAYER_TRACKS = [
-  { title: "Pluto", artist: "Bjork", bpm: 148,
+  { title: "Pluto", artist: "Bjork", bpm: 148, year: "",   // <-- FILL IN year  (EDITED)
     cover: "assets/images/bjorkpluto.jpg", audio: "assets/audio/bjorkpluto.mp3" },
-  { title: "BIPP", artist: "Sophie", bpm: 124,
+  { title: "BIPP", artist: "Sophie", bpm: 124, year: "2013",   // (EDITED: year from your SOPHIE entries)
     cover: "assets/images/sophiebipp.jpg", audio: "assets/audio/sophiebipp.mp3" },
-  { title: "Vroom Vroom", artist: "Charli xcx", bpm: 151,
+  { title: "Vroom Vroom", artist: "Charli xcx", bpm: 151, year: "2016",   // (EDITED: year from your timeline text)
     cover: "assets/images/charlivroom.jpg", audio: "assets/audio/charlixcxvroomvroom.mp3" },
-  { title: "money machine", artist: "100 gecs", bpm: 99,
+  { title: "money machine", artist: "100 gecs", bpm: 99, year: "2019",   // (EDITED: 1000 gecs, 2019, from your timeline text)
     cover: "assets/images/100gecsmoneymachine.jpg", audio: "assets/audio/100gecsmoneymachine.mp3" },
-  { title: "astrid", artist: "glaive", bpm: 170,
+  { title: "astrid", artist: "glaive", bpm: 170, year: "",   // <-- FILL IN year  (EDITED)
     cover: "assets/images/glaiveastrid.jpg", audio: "assets/audio/glaiveastrid.mp3" },
-  { title: "iPod Touch", artist: "Ninajirachi", bpm: 138,
+  { title: "iPod Touch", artist: "Ninajirachi", bpm: 138, year: "",   // <-- FILL IN year  (EDITED)
     cover: "assets/images/ninajirachiipod.png", audio: "assets/audio/ninajirachiipod.mp3" },
-  { title: "MAKGEOLLI BANGER", artist: "Effie", bpm: 139,
+  { title: "MAKGEOLLI BANGER", artist: "Effie", bpm: 139, year: "",   // <-- FILL IN year  (EDITED)
     cover: "assets/images/effiemakgeolli.jpg", audio: "assets/audio/effiemakgeolli.mp3" },
 ];
+// ===== end of EDITED section =====
 
 // HOME TIMELINE. Each entry is one dropdown on the home screen. Add, remove or reorder entries freely;
 // left/right sides alternate automatically. Everything marked PLACEHOLDER is sample text to replace.
@@ -129,19 +134,37 @@ const LONDON = ["London", 51.5074, -0.1278], CHICAGO = ["Chicago", 41.8781, -87.
   ASHEVILLE = ["Asheville, NC", 35.5951, -82.5515], SF = ["San Francisco", 37.7749, -122.4194], TOKYO = ["Tokyo", 35.6762, 139.6503],
   SHANGHAI = ["Shanghai", 31.2304, 121.4737], BEIJING = ["Beijing", 39.9042, 116.4074], MADRID = ["Madrid", 40.4168, -3.7038],
   CENTRAL_COAST = ["Central Coast, New South Wales", -33.4269, 151.3428];
+// ===== EDITED (this round): new city markers for Dorian Electra, Frost Children, Effie and kimj =====
+const LOS_ANGELES = ["Los Angeles", 34.0522, -118.2437], NYC = ["New York City", 40.7128, -74.006],
+  SEOUL = ["Seoul", 37.5665, 126.978], BUSAN = ["Busan", 35.1796, 129.0756];
+// ===== end of EDITED section =====
 const MAP_COUNTRIES = [
-  { id: "826", name: "United Kingdom", artists: [A("SOPHIE", ...LONDON, "sophie"), A("A.G. Cook", ...LONDON, "ag-cook"), A("charli xcx", ...LONDON, "charli-xcx")] },
-  { id: "840", name: "United States",  artists: [A("jane remover", ...CHICAGO, "jane-remover"), A("100 gecs", ...STLOUIS, "100-gecs"), A("glaive", ...ASHEVILLE, "glaive"), A("underscores", ...SF, "underscores")] },
+  { id: "826", name: "United Kingdom", artists: [{
+  ...A("SOPHIE", ...LONDON, "sophie"),
+  photo: "assets/images/sophie.webp",
+  photoFocus: "90% 10%",
+  photoZoom: 1.3,
+  photoX: -15,
+  photoY: 10
+}, A("A.G. Cook", ...LONDON, "ag-cook"), A("charli xcx", ...LONDON, "charli-xcx")] },
+  // ===== EDITED (this round): added Dorian Electra (Los Angeles) and Frost Children (New York City) at the END of this list =====
+  { id: "840", name: "United States",  artists: [A("jane remover", ...CHICAGO, "jane-remover"), A("100 gecs", ...STLOUIS, "100-gecs"), A("glaive", ...ASHEVILLE, "glaive"), A("underscores", ...SF, "underscores"), A("Dorian Electra", ...LOS_ANGELES, "dorian-electra"), A("Frost Children", ...NYC, "frost-children")] },
+  // ===== end of EDITED line =====
   { id: "392", name: "Japan",          artists: [A("4s4ki", ...TOKYO, "4s4ki"), A("starkids", ...TOKYO, "starkids"), A("Pas tasta", ...TOKYO, "pas-tasta")] },
   { id: "156", name: "China",          artists: [A("Gao Jiafeng", ...SHANGHAI, "gao-jiafeng"), A("Billionhappy", ...SHANGHAI, "billionhappy"), A("Bloodz Boi", ...BEIJING, "bloodz-boi")] },
   { id: "724", name: "Spain",          artists: [A("Putochinomaricón", ...MADRID, "putochinomaricon"), A("Sticky M.A.", ...MADRID, "sticky-ma")] },
   { id: "036", name: "Australia",      artists: [A("Ninajirachi", ...CENTRAL_COAST, "ninajirachi")] },   // one artist: no previous/next controls
+  // ===== EDITED (this round): NEW country. id 410 = South Korea. Effie (Seoul) and kimj (Busan) each get their own city marker =====
+  { id: "410", name: "South Korea",    artists: [A("Effie", ...SEOUL, "effie"), A("kimj", ...BUSAN, "kimj")] },
+  // ===== end of EDITED line =====
 ];
 
 // PLAYLIST BUILDER
 //   maxTracks  = how many tracks "Your mix" can hold
 //   startingMix = ids of tracks already in the mix when the page loads (use [] to start empty)
-const PLAYLIST_SETTINGS = { maxTracks: 3, startingMix: ["p1", "p2"] };
+// ===== EDITED (latest round): maxTracks raised to 5 (was 3, then 4) =====
+const PLAYLIST_SETTINGS = { maxTracks: 5, startingMix: ["p1", "p2"] };
+// ===== end of EDITED line =====
 
 // PLAYLIST TRACKS: every song you can pick from in the carousel. All values below are PLACEHOLDERS.
 //   id     = unique short name (don't repeat; startingMix refers to these)

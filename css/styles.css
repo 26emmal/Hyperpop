@@ -146,6 +146,7 @@ body[data-theme="light"] .placeholder strong { color: var(--magenta); }
 .player.is-stuck { box-shadow: 0 1px 0 rgb(102 232 253 / .45); }
 .player__track { display: flex; align-items: center; gap: .75rem; min-width: 0; font-size: .8rem; font-weight: 600; }
 .player__track div { min-width: 0; }
+.player__track .player__year { font-size: .72rem; font-weight: 400; color: #9a9a9a; }   /* release year: slightly smaller, muted gray */
 .player__track span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .player__cover { display: block; width: 3rem; height: 3rem; flex: none; background: #d9d9d9; }   /* gray placeholder square */
 .player__cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -210,7 +211,9 @@ body[data-theme="light"] .placeholder strong { color: var(--magenta); }
 .timeline__item--left .entry__panel { padding-left: 2.75rem; }
 .timeline__item--right .entry__panel { padding-right: 2.75rem; }   /* right-side cards bleed off the screen edge; keep content clear of it */
 .entry__panel p { margin: 0; max-width: 38ch; }
-.entry__artists { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.entry__notable { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .9rem 0 0; }
+.entry__label { color: var(--white); font-size: .85rem; font-weight: 600; }   /* the white "Notable Artists:" label */
+.entry__artists { display: contents; list-style: none; margin: 0; padding: 0; }   /* the pills sit in the same wrapping row as the label */
 .entry__artists li { padding: .25rem .85rem; border: 1px solid var(--cyan); border-radius: 999px; font-size: .85rem; font-weight: 600; }
 .entry__songs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; max-width: 20rem; margin-top: 1.1rem; }
 .song { margin: 0; text-align: center; }
@@ -342,15 +345,19 @@ body[data-theme="light"] .placeholder strong { color: var(--magenta); }
 .pager__count { font-weight: 700; white-space: nowrap; }
 
 /* ===== Playlist screen ===== */
-.screen--playlist { padding-top: 1.25rem; }
-.pl-title { font-size: clamp(2.2rem, 5vw, 3.6rem); margin: 0 0 1rem; }
-.pl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
-@media (max-width: 860px) { .pl { grid-template-columns: minmax(0, 1fr); } }
+.screen--playlist { padding-top: .75rem; padding-bottom: 5.5rem; /* clears the floating nav button when the mix is full */ }
+.pl-title { margin: 0; font-size: clamp(2.2rem, 5vw, 3.6rem); }
+/* Two columns. The title sits in the LEFT column only, so "Drag tracks to add" and "Your mix" start at the very top and have room for four rows. */
+.pl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-rows: auto 1fr; column-gap: clamp(1rem, 2.5vw, 2.5rem); row-gap: 1rem; align-items: start; }
+.pl-title { grid-column: 1; grid-row: 1; justify-self: start; margin-left: clamp(0px, 2vw, 2rem); width: min(100%, max(320px, 52vh)); }
+.pl-player { grid-column: 1; grid-row: 2; width: min(100%, max(320px, 52vh)); justify-self: start; margin-left: clamp(0px, 2vw, 2rem); }   /* scales with window height so the SQUARE cover fits */
+.pl-build { grid-column: 2; grid-row: 1 / span 2; }
+@media (max-width: 860px) { .pl { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .pl-title, .pl-player, .pl-build { grid-column: 1; grid-row: auto; } .pl-player { width: 100%; } }
 .pl-h { margin: 0; color: var(--cyan); font-size: clamp(1.2rem, 2.4vw, 1.9rem); font-weight: var(--label-weight); text-align: center; }
 
 /* left: player */
-.pl-cover { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; max-height: 44vh; background: #c8c8c8; overflow: hidden; }
-.pl-cover img { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: contain; }
+.pl-cover { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1 / .93; background: #c8c8c8; overflow: hidden; }   /* near-square artwork: .93 = trimmed ~7% off the height (use 1 for a perfect square). The image is cropped to fit, not stretched */
+.pl-cover img { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: cover; }
 .pl-cover__empty { grid-area: 1 / 1; margin: 0; padding: 1rem; color: #000; text-align: center; }
 .pl-seek { display: flex; align-items: center; gap: .75rem; margin-top: .6rem; font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .pl-range { flex: 1; min-width: 0; height: 10px; margin: 0; border-radius: 5px; appearance: none; -webkit-appearance: none; cursor: pointer;
@@ -368,7 +375,7 @@ body[data-theme="light"] .placeholder strong { color: var(--magenta); }
 .pl-status { min-height: 1.4em; margin: .5rem 0 0; color: var(--lilac); font-size: .9rem; }
 
 /* right: carousel */
-.car { position: relative; margin: .75rem 0 .25rem; }
+.car { position: relative; margin: .4rem 0 .1rem; }
 .car__item { position: absolute; left: 50%; top: var(--top); width: var(--w); padding: 0; border: 0; background: none; color: var(--white); font: inherit; text-align: center; cursor: grab; touch-action: none;
   transform: translateX(calc(var(--x) - 50%)); transition: transform .35s ease, width .35s ease, top .35s ease, opacity .25s; }
 .car__item[data-d="1"], .car__item[data-d="-1"] { filter: brightness(.85); }
@@ -378,25 +385,27 @@ body[data-theme="light"] .placeholder strong { color: var(--magenta); }
 .car__cover img, .mix__cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .car__item[aria-current="true"] .car__cover { outline: 3px solid var(--cyan); outline-offset: 2px; }
 .car__name { display: block; margin-top: .35rem; font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pl-add { display: flex; flex-direction: column; align-items: center; gap: .35rem; margin: .25rem 0 1.25rem; }
-.pl-addbtn { padding: .55rem 1.4rem; border: 2px solid var(--cyan); border-radius: 999px; background: none; color: var(--cyan); font: 600 .95rem var(--font); cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl-addbtn:hover:not(:disabled) { background: var(--cyan); color: #000; }
-.pl-addbtn:disabled { opacity: .45; cursor: not-allowed; }
-.pl-hint { margin: 0; min-height: 1.3em; color: var(--lilac); font-size: .85rem; text-align: center; }
+.pl-add { display: flex; flex-direction: column; align-items: center; gap: .25rem; margin: .15rem 0 .5rem; }
+.pl-addbtn { padding: .55rem 1.4rem; border: 2px solid var(--pink); border-radius: 999px; background: none; color: var(--pink); font: 600 .95rem var(--font); cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-addbtn:hover:not([aria-disabled="true"]) { background: var(--pink); color: #000; }
+.pl-addbtn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+.pl-hint { display: none; }   /* messages now appear only under "Your mix" */
+.car__cover img, .mix__cover img, .drag-ghost img { -webkit-user-drag: none; user-select: none; pointer-events: none; }   /* so dragging moves the album, not the image file */
+.pl-hint { margin: 0; min-height: 1.1em; color: var(--lilac); font-size: .85rem; text-align: center; }
 
 /* right: your mix */
 .mix__title { margin: 0; color: var(--cyan); font-size: clamp(1.4rem, 2.8vw, 2.1rem); font-weight: var(--label-weight); }
-.mix__note { margin: .15rem 0 .6rem; min-height: 1.3em; color: var(--lilac); font-size: .9rem; }
+.mix__note { margin: .1rem 0 .4rem; min-height: 1.2em; color: var(--pink); font-size: .9rem; }
 .mix__box { position: relative; max-height: 24rem; overflow-y: auto; padding: 4px 0; scrollbar-width: thin; }
 .mix__box.is-target { outline: 2px dashed var(--cyan); outline-offset: 4px; }
-.mix__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.mix__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: stretch; min-height: 4.4rem; border: 1px solid var(--white); background: var(--black); }
+.mix__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.mix__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: stretch; min-height: 4rem; border: 1px solid var(--white); background: var(--black); }
 .mix__row.is-current { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan); }
 .mix__row.is-dragging { opacity: .35; }
 .mix__handle { display: grid; place-items: center; width: 2.6rem; border-right: 1px solid var(--white); color: var(--gray); cursor: grab; touch-action: none; }
 .mix__handle svg { width: 1.4rem; height: 1.4rem; }
 .mix__main { display: flex; align-items: center; gap: .9rem; min-width: 0; padding: 0 .5rem 0 0; border: 0; background: none; color: var(--white); font: inherit; text-align: left; cursor: pointer; }
-.mix__cover { flex: none; align-self: stretch; width: 4.4rem; background: #a0a0a0; }
+.mix__cover { flex: none; align-self: center; width: 3.8rem; height: 3.8rem; background: #a0a0a0; }   /* square, never stretched by the row */
 .mix__text { display: flex; flex-direction: column; min-width: 0; }
 .mix__text strong { font-size: clamp(1rem, 1.8vw, 1.3rem); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mix__text span { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
