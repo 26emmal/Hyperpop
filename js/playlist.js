@@ -36,6 +36,7 @@ function renderPlaylist(s) {
           <button class="player__btn" data-p="next" type="button" aria-label="Next track">${SKIP(true)}</button>
         </div>
         <h2 class="pl-song"></h2><p class="pl-artist"></p><p class="pl-meta"></p>
+        <canvas class="pl-wave" aria-hidden="true"></canvas><p class="pl-wave__note"></p>
         <p class="pl-status" role="status"></p>
       </section>
       <section class="pl-build">
@@ -203,7 +204,7 @@ function renderPlaylist(s) {
   const onKey = e => { if (e.key === "Escape" && drag?.on) endDrag(false); };
 
   // ---------- Player (state mirrors the real <audio> element; one element = one track at a time) ----------
-  const audio = new Audio(); audio.preload = "metadata";
+  const sess = SiteAudio.session(), audio = sess.el;   // shared audio (js/audio.js): the same element as every other screen
   const fmt = n => isFinite(n) && n >= 0 ? Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0") : "-:--";
   const missing = () => `No playable audio found for \u201c${byId[current].title}\u201d. Add a file at ${byId[current].audio}`;
   const setStatus = m => { status.textContent = m || ""; };
@@ -241,6 +242,8 @@ function renderPlaylist(s) {
   function play() {
     if (!current) return setStatus("Your mix is empty. Add a track to start listening.");
     if (failed) return setStatus(missing());
+    const an = SiteAudio.analysis();                       // connects the waveform to this same audio (never adds a second player)
+    wAnalyser = an.analyser; waveNote.textContent = an.state === "unavailable" ? "Waveform unavailable: " + an.reason : "";
     audio.play().catch(err => {
       if (err.name === "AbortError") return;
       if (err.name === "NotAllowedError") return setStatus("Press play to start the audio.");
@@ -260,11 +263,11 @@ function renderPlaylist(s) {
     if (current && mix.includes(current)) return paintPlay();
     load(mix[clamp(prevIdx, 0, mix.length - 1)], false);   // current track was removed: queue the one now in its place (not playing)
   }
-  audio.addEventListener("loadedmetadata", () => { ready = true; failed = false; setStatus(""); range.disabled = false; paintTime(); });
-  audio.addEventListener("error", () => { if (!current) return; failed = true; ready = false; setStatus(missing()); paintPlayer(); });
-  audio.addEventListener("play", paintPlay); audio.addEventListener("pause", paintPlay);
-  audio.addEventListener("timeupdate", paintTime);
-  audio.addEventListener("ended", () => step(1, true));    // advance in displayed order
+  sess.on("loadedmetadata", () => { ready = true; failed = false; setStatus(""); range.disabled = false; paintTime(); });
+  sess.on("error", () => { if (!current) return; failed = true; ready = false; setStatus(missing()); paintPlayer(); });
+  sess.on("play", paintPlay); sess.on("pause", paintPlay);
+  sess.on("timeupdate", paintTime);
+  sess.on("ended", () => step(1, true));    // advance in displayed order
   range.addEventListener("input", () => { scrub = true; audio.currentTime = +range.value; paintTime(); });
   range.addEventListener("change", () => { scrub = false; paintTime(); });
   q(".pl-controls").addEventListener("click", e => {
@@ -272,18 +275,52 @@ function renderPlaylist(s) {
     if (b.dataset.p === "play") togglePlay(); else step(b.dataset.p === "next" ? 1 : -1, false);
   });
 
+  // ---------- Waveform: reacts to the REAL audio signal (SiteAudio's analyser). A flat pink line whenever nothing is playing. ----------
+  const WAVE = { lineWidth: 2.5, gain: 1.8, points: 220, settle: 0.1 };   // tune the waveform here (gain = how tall it reacts)
+  const wave = q(".pl-wave"), waveNote = q(".pl-wave__note"), wctx = wave.getContext("2d");
+  let wAmp = 0, wRaf = 0, wData = null, wSamples = null, wAnalyser = null;
+  function drawWave() {
+    const w = wave.clientWidth, h = wave.clientHeight; wctx.clearRect(0, 0, w, h);
+    wctx.strokeStyle = getComputedStyle(root).getPropertyValue("--pink").trim() || "#ff3cc7";
+    wctx.lineWidth = WAVE.lineWidth; wctx.lineCap = wctx.lineJoin = "round"; wctx.beginPath();
+    const n = wSamples ? wSamples.length : 2;
+    for (let i = 0; i < n; i++) {
+      const v = wSamples ? clamp((wSamples[i] - 128) / 128 * WAVE.gain, -1, 1) * wAmp : 0;
+      const x = n === 1 ? 0 : i / (n - 1) * w, y = h / 2 + v * (h / 2 - 3);
+      if (i) wctx.lineTo(x, y); else wctx.moveTo(x, y);
+    }
+    wctx.stroke();
+  }
+  function waveFrame() {
+    wRaf = 0;
+    const playing = !audio.paused && !failed && ready && !!wAnalyser;
+    if (playing) {
+      if (!wData) wData = new Uint8Array(wAnalyser.fftSize);
+      wAnalyser.getByteTimeDomainData(wData);
+      const step = Math.max(1, Math.floor(wData.length / WAVE.points)); wSamples = [];
+      for (let i = 0; i < wData.length; i += step) wSamples.push(wData[i]);
+    }
+    wAmp += ((playing ? 1 : 0) - wAmp) * (playing ? 0.35 : WAVE.settle);        // paused/finished: the last shape settles into a flat line
+    if (!playing && wAmp < 0.01) { wAmp = 0; wSamples = null; drawWave(); return; }
+    drawWave(); wRaf = requestAnimationFrame(waveFrame);
+  }
+  const wakeWave = () => { if (!wRaf && !reduced()) wRaf = requestAnimationFrame(waveFrame); };   // reduced motion: static flat line only
+  function resizeWave() { const dpr = Math.min(2, devicePixelRatio || 1), w = wave.clientWidth, h = wave.clientHeight; wave.width = w * dpr; wave.height = h * dpr; wctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawWave(); }
+  sess.on("play", wakeWave); sess.on("pause", wakeWave); sess.on("ended", wakeWave);
+  const roW = new ResizeObserver(resizeWave);
+
   const ro = new ResizeObserver(layoutCar);
   return {
     el: root,
     start() {
       document.addEventListener("pointermove", onMove); document.addEventListener("pointerup", onUp);
       document.addEventListener("pointercancel", onUp); document.addEventListener("keydown", onKey);
-      renderMix(null); layoutCar(); syncPlayer(-1); ro.observe(car);
+      renderMix(null); layoutCar(); syncPlayer(-1); ro.observe(car); roW.observe(wave); resizeWave();
     },
     destroy() {
       ["pointermove", "pointerup", "pointercancel"].forEach(ev => document.removeEventListener(ev, ev === "pointermove" ? onMove : onUp));
       document.removeEventListener("keydown", onKey); document.body.classList.remove("is-dragging");
-      ro.disconnect(); audio.pause(); audio.removeAttribute("src"); audio.load();
+      ro.disconnect(); roW.disconnect(); cancelAnimationFrame(wRaf); sess.end();
     },
   };
 }

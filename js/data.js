@@ -20,7 +20,7 @@ const SCREENS = [
     text: "PLACEHOLDER: Stage 5 adds track selection, reordering, removal and playback." },
   { route: "/about",    label: "About",    title: "About this website", theme: "dark", navVariant: "center", cd: false,
     heading: "About this website",
-    text: "PLACEHOLDER: describe the project, credits and sources here." },
+    text: "The About text lives in ABOUT_PAGE at the bottom of this file." },
 ];
 
 // HOME PLAYER TRACKS. Replace the paths with your own files in assets/.
@@ -102,11 +102,17 @@ const TIMELINE = [
 //          Clicking a country on the map opens that country's artist list.
 // To fill in an artist, edit the fields in the A(...) call, or replace it with a full { name, city, ... } object:
 //   intro    = FILL IN: one or two sentences about the artist
-//   portrait = FILL IN: image path in assets/images/ (gray square until the file exists)
+//   portrait = FILL IN: SMALL square image used in the country's artist list (gray square until the file exists)
+//   photo    = FILL IN: LARGE photo for the artist page on the CD (a clearly marked placeholder shows until the file exists).
+//              Use a big image (at least 800px wide); smaller images show the placeholder instead of being stretched.
+//   photoFocus = where to keep the crop, as "x% y%" (CSS object-position). "50% 30%" favors the upper middle; for a group photo
+//              try "50% 35%" or move x to keep the faces you want. Adjust per artist.
+//   photoZoom  = zoom into the photo around the focus point: 1 = fit, 1.3 = closer, 0.9 not allowed (keep it 1 or more)
 //   track    = FILL IN: featured track { title, info, cover }
 const A = (name, city, lat, lng, slug) => ({ name, city, lat, lng,
   intro: `PLACEHOLDER: one or two sentences introducing ${name}.`,
   portrait: `assets/images/artist-${slug}.jpg`,
+  photo: `assets/images/photo-${slug}.jpg`, photoFocus: "50% 30%", photoZoom: 1,
   track: { title: "PLACEHOLDER track title", info: "PLACEHOLDER: album, year or other track info.", cover: `assets/images/track-${slug}.jpg` } });
 // City coordinates (lat, lng):
 const LONDON = ["London", 51.5074, -0.1278], CHICAGO = ["Chicago", 41.8781, -87.6298], STLOUIS = ["St Louis", 38.627, -90.1994],
@@ -167,47 +173,73 @@ const PLAYLIST_TRACKS = [
 //   releases  = FILL IN: exactly three top releases (middle of the CD):
 //                 title = release title,  meta = short line such as "Album, 20XX",
 //                 cover = image path in assets/images/ (gray square until the file exists),
-//                 url   = optional link to the release ("" = not a link; a full https://... address opens in a new tab)
+//                 audio = FILL IN: the song that plays when this release is clicked (put the file in assets/audio/).
+//                         If the file is missing, the release shows "Audio file not found" instead of pretending to play,
+//                 url   = optional link to the release page ("" = none; a full https://... address adds a small link arrow)
 // The CD surface is generated in CSS (no image needed) and shared with the map. Adjust its look with the --cd-* variables at the top of css/styles.css.
 const ARTIST_SPOTLIGHTS = [
   { name: "Placeholder Artist 1", era: "Pre-2013 (Early Seeds)", years: "Placeholder years", hometown: "Placeholder hometown",
     portrait: "assets/images/spotlight-1-portrait.jpg", portraitFocus: "50% 25%",
     impact: "PLACEHOLDER: a short introduction to this artist and an explanation of their connection to hyperpop.",
     releases: [
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-1-release-1.jpg", url: "" },
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-1-release-2.jpg", url: "" },
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-1-release-3.jpg", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-1-release-1.jpg", audio: "assets/audio/spotlight-1-release-1.mp3", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-1-release-2.jpg", audio: "assets/audio/spotlight-1-release-2.mp3", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-1-release-3.jpg", audio: "assets/audio/spotlight-1-release-3.mp3", url: "" },
     ] },
   { name: "Placeholder Artist 2", era: "Placeholder period 2", years: "Placeholder years", hometown: "Placeholder hometown",
     portrait: "assets/images/spotlight-2-portrait.jpg", portraitFocus: "50% 25%",
     impact: "PLACEHOLDER: a short introduction to this artist and an explanation of their connection to hyperpop.",
     releases: [
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-2-release-1.jpg", url: "" },
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-2-release-2.jpg", url: "" },
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-2-release-3.jpg", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-2-release-1.jpg", audio: "assets/audio/spotlight-2-release-1.mp3", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-2-release-2.jpg", audio: "assets/audio/spotlight-2-release-2.mp3", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-2-release-3.jpg", audio: "assets/audio/spotlight-2-release-3.mp3", url: "" },
     ] },
   { name: "Placeholder Artist 3", era: "Placeholder period 3", years: "Placeholder years", hometown: "Placeholder hometown",
     portrait: "assets/images/spotlight-3-portrait.jpg", portraitFocus: "50% 25%",
     impact: "PLACEHOLDER: a short introduction to this artist and an explanation of their connection to hyperpop.",
     releases: [
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-3-release-1.jpg", url: "" },
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-3-release-2.jpg", url: "" },
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-3-release-3.jpg", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-3-release-1.jpg", audio: "assets/audio/spotlight-3-release-1.mp3", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-3-release-2.jpg", audio: "assets/audio/spotlight-3-release-2.mp3", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-3-release-3.jpg", audio: "assets/audio/spotlight-3-release-3.mp3", url: "" },
     ] },
   { name: "Placeholder Artist 4", era: "Placeholder period 4", years: "Placeholder years", hometown: "Placeholder hometown",
     portrait: "assets/images/spotlight-4-portrait.jpg", portraitFocus: "50% 25%",
     impact: "PLACEHOLDER: a short introduction to this artist and an explanation of their connection to hyperpop.",
     releases: [
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-4-release-1.jpg", url: "" },
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-4-release-2.jpg", url: "" },
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-4-release-3.jpg", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-4-release-1.jpg", audio: "assets/audio/spotlight-4-release-1.mp3", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-4-release-2.jpg", audio: "assets/audio/spotlight-4-release-2.mp3", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-4-release-3.jpg", audio: "assets/audio/spotlight-4-release-3.mp3", url: "" },
     ] },
   { name: "Placeholder Artist 5", era: "Placeholder period 5", years: "Placeholder years", hometown: "Placeholder hometown",
     portrait: "assets/images/spotlight-5-portrait.jpg", portraitFocus: "50% 25%",
     impact: "PLACEHOLDER: a short introduction to this artist and an explanation of their connection to hyperpop.",
     releases: [
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-5-release-1.jpg", url: "" },
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-5-release-2.jpg", url: "" },
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-5-release-3.jpg", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-5-release-1.jpg", audio: "assets/audio/spotlight-5-release-1.mp3", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-5-release-2.jpg", audio: "assets/audio/spotlight-5-release-2.mp3", url: "" },
+      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-5-release-3.jpg", audio: "assets/audio/spotlight-5-release-3.mp3", url: "" },
     ] },
 ];
+
+// ABOUT PAGE. Edit the paragraph and the carousel covers here.
+//   text   = the paragraph above the carousel (draft copy, about 170 words: please rewrite it in your own words)
+//   covers = the album-cover squares that scroll across the page. Each needs:
+//              src = <<< WHERE EACH COVER IMAGE GOES >>> image file in assets/images/ (gray square until the file exists)
+//              alt = short description for screen readers, e.g. "Cover of <album title>"
+//            Add or remove entries freely; the row repeats seamlessly however many you list.
+const ABOUT_PAGE = {
+  text: "Hyperpop is a loud, playful and always-changing corner of pop music, and this website is a place to explore it. " +
+    "Start on the home page, where an interactive timeline walks through different periods of hyperpop history, with highlighted artists and songs for each one. " +
+    "Open the map to see where artists are based around the world: choose a pin to meet an artist from a particular city, or choose a country to browse everyone placed there. " +
+    "The Top Artists page spotlights one artist at a time, showing their era, where they come from, standout releases you can play, and what they mean to the genre. " +
+    "Finally, the playlist builder lets you drag songs into a mix of your own, reorder them, and listen as you build. " +
+    "Much of the text, imagery and audio you see right now is placeholder content that will be replaced as the project grows, so treat it as a sketch rather than a finished history. " +
+    "Take your time, follow whatever catches your ear, and discover something new.",
+  covers: [
+    { src: "assets/images/about-cover-1.jpg", alt: "Album cover 1 (placeholder)" },
+    { src: "assets/images/about-cover-2.jpg", alt: "Album cover 2 (placeholder)" },
+    { src: "assets/images/about-cover-3.jpg", alt: "Album cover 3 (placeholder)" },
+    { src: "assets/images/about-cover-4.jpg", alt: "Album cover 4 (placeholder)" },
+    { src: "assets/images/about-cover-5.jpg", alt: "Album cover 5 (placeholder)" },
+    { src: "assets/images/about-cover-6.jpg", alt: "Album cover 6 (placeholder)" },
+  ],
+};

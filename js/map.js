@@ -5,6 +5,14 @@ const NOTE = '<svg viewBox="1.4 1.4 18.2 23.1" aria-hidden="true"><path d="M12.9
 
 function renderMap(s) {
   const STRIP = 52, KMIN = 1.15, KMAX = 10, NAV_CLEAR = 92;   // KMIN = the initial view = furthest zoom-out
+  // ARTIST PHOTO on the CD (artist-detail view). The photo fills the upper CD, then fades into silver before the intro text.
+  const CD_PHOTO = {
+    fadeStart: 0.55,   // 0-1: how far down (top of the CD to the intro paragraph) the photo stays fully visible
+    fadeEnd: 1.0,      // 0-1: where it has fully faded into silver. Keep this at 1 or less so the intro stays easy to read
+    minWidth: 600,     // photos narrower than this (px) show a placeholder instead of being stretched
+  };                   // overlay colors behind the name/city: --cd-scrim and --cd-scrim-alpha in css/styles.css
+  const CD_WHEEL = { threshold: 30, quietMs: 200, cleanupMs: 900 };   // scroll-to-switch-artist: distance, momentum guard, old-slide cleanup
+  const CD_WIPE_MS = 520;                                              // artist-change wipe length
   const ZOOM_SENSITIVITY = 0.0045;   // <<< mouse-wheel / trackpad zoom speed. Higher = faster zoom. (zoom limits are KMIN / KMAX above)
   const ZOOM_SMOOTHING = 0.32;       // 0-1: how quickly the view catches up to the zoom target (1 = instant)
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -26,8 +34,9 @@ function renderMap(s) {
     <div class="map-zoom"><button type="button" data-zoom="in" aria-label="Zoom in">+</button><button type="button" data-zoom="out" aria-label="Zoom out">&minus;</button></div>
     <div class="cd" hidden role="region" aria-label="Artists">
       <div class="cd__roll">
-        <div class="cd__disc"><div class="cd__tex"></div></div>
+        <div class="cd__disc"><div class="cd__tex"></div><div class="cd__photos"></div><div class="cd__scrim"></div></div>
         <div class="cd__content"></div>
+        <div class="cd__stage"></div>
       </div>
     </div>`;
   const q = sel => root.querySelector(sel);
@@ -51,6 +60,7 @@ function renderMap(s) {
 
   // ---------- State ----------
   let cw = 0, ch = 0, sc = 1, raf = 0, hoverId = null;
+  let stopDots = null;                                  // LED dot grid behind the map (js/effects.js)
   let open = false, sel = null, artist = null, geo = null, anims = [], closeToken = 0, lastPin = null;
   // The opening view is centered on the pins (then kept inside the map by measure()).
   const px = pins.map(p => p.x), py = pins.map(p => p.y);
@@ -167,13 +177,13 @@ function renderMap(s) {
     // The transparent CD hole is a CSS mask (--cd-hole: 19% of the radius, in css/styles.css) and matches Rh above.
     Object.assign(disc.style, { width: 2 * R + "px", height: 2 * R + "px", left: -R + "px", top: cy - R + "px" });
     Object.assign(content.style, { left: pad + "px", top: Math.max(12, cy - .88 * R) + "px", bottom: NAV_CLEAR + "px" });
-    content.style.setProperty("--step", .045 * R + "px");
-    content.style.setProperty("--hole-pad", Rh + 16 - pad + "px");
+    cd.style.setProperty("--step", .045 * R + "px");
+    cd.style.setProperty("--hole-pad", Rh + 16 - pad + "px");
   }
   // Keeps every text block inside the disc: limits width to the circle's chord at the block's top edge.
   function fit() {
     const cr = cd.getBoundingClientRect(), { R, cy, pad, Rh, W } = geo;
-    content.querySelectorAll("[data-fit]").forEach(el => {
+    cd.querySelectorAll("[data-fit]").forEach(el => {
       el.style.maxWidth = "";
       const r = el.getBoundingClientRect(), dy = cy - (r.top - cr.top), left = r.left - cr.left;
       const chord = dy <= 0 ? R : dy >= R ? 0 : Math.sqrt(R * R - dy * dy);
@@ -188,7 +198,7 @@ function renderMap(s) {
     const { R, cy, pad } = geo, cr = cd.getBoundingClientRect();
     for (let pass = 0; pass < 4; pass++) {
       let fixed = false;
-      content.querySelectorAll("[data-fit]").forEach(box => {
+      cd.querySelectorAll("[data-fit]").forEach(box => {
         const lb = box.getBoundingClientRect();
         box.querySelectorAll("*").forEach(e => {
           if (e.children.length) return;
@@ -209,29 +219,106 @@ function renderMap(s) {
       (c.artists.length ? c.artists.map((a, i) => `<li style="--i:${i}"><button class="artist-row" type="button" data-act="open" data-i="${i}">${portrait(a.portrait)}<span class="artist-row__text"><strong>${esc(a.name)}</strong><span>${esc(a.city)}</span><span class="clamp2">${esc(a.intro)}</span></span></button></li>`).join("")
         : `<li class="artist-row__text">PLACEHOLDER: no artists added for this country yet.</li>`) + `</ul>`;
   }
-  function detailHTML() {
-    const c = sel, a = c.artists[artist], n = c.artists.length;
-    return head(`<h2 class="cd__title" tabindex="-1">${esc(c.name)}</h2>`) +
-      `<div class="cd__body" data-fit><div class="detail__top">${portrait(a.portrait)}<div><h3 class="detail__name">${esc(a.name)}</h3><p class="detail__city">${esc(a.city)}</p></div></div><p class="detail__intro">${esc(a.intro)}</p></div>` +
-      `<div class="cd__foot"><div class="track" data-fit>${portrait(a.track.cover)}<div class="track__text"><span>Featured track</span><strong>${esc(a.track.title)}</strong><span>${esc(a.track.info)}</span></div></div>` +
-      (n > 1 ? `<div class="pager" data-fit><button type="button" data-act="prev">&lsaquo; Previous</button><span class="pager__count" aria-live="polite">Artist ${artist + 1} of ${n}</span><button type="button" data-act="next">Next &rsaquo;</button></div>` : "") + `</div>`;
+  const footHTML = () => { const n = sel.artists.length; return `<div class="cd__foot">${n > 1 ? `<div class="pager" data-fit><button type="button" data-act="prev">&lsaquo; Previous</button><span class="pager__count" aria-live="polite">Artist ${artist + 1} of ${n}</span><button type="button" data-act="next">Next &rsaquo;</button></div>` : ""}</div>`; };
+
+  // ---------- Artist detail: a big photo clipped to the CD + text slides that wipe vertically ----------
+  // The photo lives INSIDE the CD disc element, so it is cut by the exact same circle and center hole as the CD (and stops just inside
+  // the metallic rim). It is a separate layer from the rotating texture, so it stays upright. The country heading never changes.
+  const photos = q(".cd__photos"), stage = q(".cd__stage"), scrim = q(".cd__scrim");
+  let curText = null, curPhoto = null, stale = [], cleanTimer = 0, busyA = false, wLocked = false, wAcc = 0, wQuiet = 0;
+  const clearSlides = () => { clearTimeout(cleanTimer); [...stale, curText, curPhoto].forEach(n => n && n.remove()); stale = []; curText = curPhoto = null; busyA = false; };
+  // Old slides are hidden, not deleted, until the wheel has been quiet: a swipe is delivered to the element under the pointer when it
+  // began, so deleting that element mid-swipe would swallow the next swipe until the mouse moves.
+  function scheduleClean() { clearTimeout(cleanTimer); cleanTimer = setTimeout(() => { stale.splice(0).forEach(n => n.remove()); }, CD_WHEEL.cleanupMs); }
+  function placeStage() {
+    const { H, R, cy, pad } = geo, o = root.getBoundingClientRect().top, S0 = Math.max(0, cy - R);
+    const head = content.querySelector(".cd__head"), foot = content.querySelector(".cd__foot");
+    const S1 = (foot && foot.children.length ? foot.getBoundingClientRect().top - o : H - NAV_CLEAR) - 8;   // stage ends above Previous/Next
+    Object.assign(stage.style, { left: pad + "px", top: S0 + "px", height: S1 - S0 + "px" });
+    stage.style.setProperty("--who-top", head.getBoundingClientRect().bottom - o - S0 + 6 + "px");              // name sits right under the country
+    return { S0, S1, o };
+  }
+  function artistSlides(i) {
+    const a = sel.artists[i], zoom = Math.max(1, +a.photoZoom || 1), focus = a.photoFocus || "50% 30%";
+    const text = document.createElement("div"); text.className = "cd__artist";
+    text.innerHTML = `
+      <div class="cd__who" data-fit><h3 class="detail__name">${esc(a.name)}</h3><p class="detail__city">${esc(a.city)}</p></div>
+      <div class="cd__spacer"></div>
+      <div class="cd__intro" data-fit tabindex="0" role="region" aria-label="About ${esc(a.name)}"><p>${esc(a.intro)}</p></div>
+      <div class="track" data-fit>${portrait(a.track.cover)}<div class="track__text"><span>Featured track</span><strong>${esc(a.track.title)}</strong><span>${esc(a.track.info)}</span></div></div>`;
+    const photo = document.createElement("div"); photo.className = "cd__photo";
+    photo.innerHTML = `<div class="cd__photo-frame"><div class="cd__photo-ph"><span>PHOTO PLACEHOLDER<small>add a large photo: "photo" in js/data.js</small></span></div><img alt="" style="object-position:${esc(focus)};transform-origin:${esc(focus)};transform:scale(${zoom})"></div>`;
+    const img = photo.querySelector("img"), ph = photo.querySelector(".cd__photo-ph span");
+    img.addEventListener("load", () => { if (img.naturalWidth < CD_PHOTO.minWidth) { img.style.opacity = 0; ph.innerHTML = `PHOTO TOO SMALL<small>use an image at least ${CD_PHOTO.minWidth}px wide</small>`; } });
+    img.addEventListener("error", () => { img.style.opacity = 0; });
+    img.src = a.photo || "";
+    return { text, photo };
+  }
+  function mountDetail(i) {
+    const { S0, S1, o } = placeStage(), { text, photo } = artistSlides(i);
+    stage.append(text); photos.append(photo);
+    photo.style.height = S1 - S0 + "px";
+    fit(); enforce();
+    const who = text.querySelector(".cd__who").getBoundingClientRect(), intro = text.querySelector(".cd__intro").getBoundingClientRect();
+    const avail = Math.max(60, intro.top - o - 10 - S0);                                  // photo area: CD top down to the intro paragraph
+    photo.style.setProperty("--pf-start", avail * Math.min(CD_PHOTO.fadeStart, CD_PHOTO.fadeEnd) + "px");
+    photo.style.setProperty("--pf-end", avail * Math.max(CD_PHOTO.fadeEnd, CD_PHOTO.fadeStart) + "px");
+    scrim.style.height = who.bottom - o - S0 + 36 + "px";                                // soft silver behind country / name / city
+    return { text, photo };
+  }
+  // Switch artist inside the CD (Next/Previous buttons and scroll). dir > 0 = next/down: new content rises from BELOW; dir < 0 reverses.
+  function swapArtist(dir) {
+    const n = sel ? sel.artists.length : 0;
+    if (artist === null || n < 2 || busyA) return;
+    const to = (artist + dir + n) % n, outT = curText, outP = curPhoto, m = mountDetail(to);
+    artist = to; curText = m.text; curPhoto = m.photo;
+    paint(); content.querySelector(".pager__count").textContent = `Artist ${to + 1} of ${n}`; reveal();
+    [outT, outP].forEach(el => { el.inert = true; el.setAttribute("aria-hidden", "true"); });
+    const retire = () => { [outT, outP].forEach(el => { el.classList.add("is-stale"); stale.push(el); }); while (stale.length > 6) stale.shift().remove(); scheduleClean(); };
+    if (reduced()) { retire(); return; }                                                  // reduced motion: instant swap
+    busyA = true;
+    const hidden = dir > 0 ? "inset(100% 0 0 0)" : "inset(0 0 100% 0)", gone = dir > 0 ? "inset(0 0 100% 0)" : "inset(100% 0 0 0)", shown = "inset(0 0 0 0)";
+    const opts = { duration: CD_WIPE_MS, easing: "cubic-bezier(.65,0,.35,1)", fill: "both" };   // identical timing = one shared edge
+    [m.text, m.photo].forEach(el => { el.style.clipPath = hidden; });
+    const a1 = m.text.animate([{ clipPath: hidden }, { clipPath: shown }], opts);
+    m.photo.animate([{ clipPath: hidden }, { clipPath: shown }], opts);
+    outT.animate([{ clipPath: shown }, { clipPath: gone }], opts); outP.animate([{ clipPath: shown }, { clipPath: gone }], opts);
+    a1.onfinish = () => { retire(); [m.text, m.photo].forEach(el => { el.getAnimations().forEach(a => a.cancel()); el.style.clipPath = ""; }); busyA = false; };
   }
   function renderPanel(fade) {
     cd.setAttribute("aria-label", `Artists from ${sel.name}`);
-    content.innerHTML = artist === null ? listHTML() : detailHTML();
-    fit(); enforce();                        // measured before the entrance animation starts
-    if (fade && !reduced()) content.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
+    clearSlides();
+    if (artist === null) { cd.dataset.view = "list"; content.innerHTML = listHTML(); fit(); enforce(); }
+    else {
+      cd.dataset.view = "detail";
+      content.innerHTML = head(`<h2 class="cd__title" tabindex="-1">${esc(sel.name)}</h2>`) + footHTML(); fit();
+      const m = mountDetail(artist); curText = m.text; curPhoto = m.photo;
+    }
+    if (fade && !reduced()) [content, stage, photos].forEach(el => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 }));
   }
   const focusTitle = () => content.querySelector(".cd__title")?.focus({ preventScroll: true });
   content.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     const a = b.dataset.act;
     if (a === "open") { artist = +b.dataset.i; paint(); renderPanel(true); focusTitle(); reveal(); }
-    else if (a === "prev" || a === "next") {
-      const n = sel.artists.length; artist = (artist + (a === "next" ? 1 : n - 1)) % n; paint(); renderPanel(true); reveal();
-      content.querySelector(`[data-act="${a}"]`)?.focus({ preventScroll: true });
-    }
+    else if (a === "prev" || a === "next") swapArtist(a === "next" ? 1 : -1);
   });
+  // Scrolling over the CD's artist page: down = next artist, up = previous. One artist per deliberate gesture (momentum is ignored
+  // until the wheel goes quiet). The country LIST keeps normal scrolling, and a text area that can scroll keeps its own scroll.
+  // This listener is on the CD, not the map, so scrolling over the CD never zooms the map.
+  cd.addEventListener("wheel", e => {
+    if (stale.length) scheduleClean();
+    if (artist === null || !sel || sel.artists.length < 2) return;
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    const intro = e.target.closest?.(".cd__intro");
+    if (intro && intro.scrollHeight > intro.clientHeight + 1) return;
+    if (e.target.closest?.(".cd__list")) return;
+    e.preventDefault();
+    clearTimeout(wQuiet); wQuiet = setTimeout(() => { wLocked = false; wAcc = 0; }, CD_WHEEL.quietMs);
+    if (wLocked) return;
+    wAcc += e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+    if (Math.abs(wAcc) >= CD_WHEEL.threshold) { const dir = wAcc > 0 ? 1 : -1; wLocked = true; wAcc = 0; swapArtist(dir); }
+  }, { passive: false });
 
   // ---------- Open / close / roll animation ----------
   // The disc ROLLS in: the whole panel slides right while only the texture rotates (distance / radius).
@@ -279,7 +366,7 @@ function renderMap(s) {
   const ro = new ResizeObserver(() => { measure(); if (open) { layout(); renderPanel(false); } });
   return {
     el: root,
-    start() { document.addEventListener("keydown", onKey); ro.observe(mapEl); measure(); paint(); },
-    destroy() { document.removeEventListener("keydown", onKey); ro.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(zraf); anims.forEach(a => a.cancel()); },
+    start() { stopDots = startDotMatrix(mapEl, { fixed: false }); document.addEventListener("keydown", onKey); ro.observe(mapEl); measure(); paint(); },
+    destroy() { if (stopDots) stopDots(); clearTimeout(cleanTimer); clearTimeout(wQuiet); document.removeEventListener("keydown", onKey); ro.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(zraf); anims.forEach(a => a.cancel()); },
   };
 }

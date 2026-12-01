@@ -12,7 +12,8 @@ function renderArtists(s) {
     wheelThreshold: 18,                 // trackpad: horizontal distance that counts as a deliberate swipe
     wheelQuietMs: 200,                  // trackpad: momentum is ignored until the wheel is quiet this long
     swipeMinPx: 30,                     // touch: normal swipe distance
-    swipeFlickPx: 16, swipeFlickMs: 220 // touch: a quick flick can be shorter
+    swipeFlickPx: 16, swipeFlickMs: 220,// touch: a quick flick can be shorter
+    cleanupMs: 900                      // old slides are kept (hidden) this long after the last gesture event, see go()
   };
   // Where the portrait's left-section boundary runs, as (u, v) offsets from the CD center in units of the CD radius.
   // These two points are the black dividing line in your design; the portrait is cut along it, along the CD curve and around the hole.
@@ -21,6 +22,9 @@ function renderArtists(s) {
   const pad2 = n => String(n).padStart(2, "0");
   const CHEV = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   let idx = 0, busy = false, rot = 0;
+  let current = null, stale = [], cleanTimer = 0;       // `current` = the visible slide; `stale` = hidden old slides waiting to be removed
+  const sess = SiteAudio.session(), audio = sess.el;    // shared audio (js/audio.js): releases and the other screens use the same element
+  let selected = null, unavail = false;                 // selected release { a: artist index, r: release index }
 
   const root = document.createElement("section");
   root.className = "screen screen--artists";
@@ -35,9 +39,10 @@ function renderArtists(s) {
 
   function slideHTML(i) {
     const a = ARTIST_SPOTLIGHTS[i], name = esc(a.name);
-    const rel = a.releases.slice(0, 3).map(r => {
-      const inner = `<span class="sp-cover"><img src="${esc(r.cover || "")}" alt="" onerror="this.style.opacity=0"></span><span class="sp-rel__text"><strong>${esc(r.title)}</strong><span>${esc(r.meta)}</span></span>`;
-      return `<li>${r.url ? `<a class="sp-rel__item" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="sp-rel__item">${inner}</div>`}</li>`;
+    const rel = a.releases.slice(0, 3).map((r, k) => {
+      const inner = `<span class="sp-cover"><img src="${esc(r.cover || "")}" alt="" onerror="this.style.opacity=0"></span><span class="sp-rel__text"><strong>${esc(r.title)}</strong><span class="sp-rel__meta" data-meta="${esc(r.meta)}">${esc(r.meta)}</span></span>`;
+      // The whole item (cover + text) is one button that plays r.audio. An optional link arrow sits beside it.
+      return `<li class="sp-rel__li"><button class="sp-rel__item" type="button" data-a="${i}" data-r="${k}" aria-pressed="false" aria-label="Play ${esc(r.title)}">${inner}</button>${r.url ? `<a class="sp-rel__link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(r.title)} online">&#8599;</a>` : ""}</li>`;
     }).join("");
     // Marquee: two identical groups; the track slides right by exactly one group's width, so the loop never jumps.
     const fs = parseFloat(root.style.getPropertyValue("--fs")) || 90, W = Math.max(root.clientWidth, 1920), len = Math.max(1, a.name.length);
@@ -59,18 +64,52 @@ function renderArtists(s) {
     live.textContent = `Artist ${idx + 1} of ${N}: ${ARTIST_SPOTLIGHTS[idx].name}`;
   }
 
+  // ---------- Keeping old slides alive ----------
+  // Browsers send a whole trackpad swipe (and its momentum) to the element that was under the pointer when the swipe began. If that
+  // element is deleted mid-swipe, the next swipe is lost until the mouse moves. So an old slide is hidden, not deleted, and only
+  // removed once the wheel has been quiet for GESTURE.cleanupMs. This is what makes repeated swipes work with a still pointer.
+  function scheduleClean() { clearTimeout(cleanTimer); cleanTimer = setTimeout(() => { stale.splice(0).forEach(n => n.remove()); }, GESTURE.cleanupMs); }
+  function retire(out) { out.classList.add("is-stale"); out.inert = true; stale.push(out); while (stale.length > 3) stale.shift().remove(); scheduleClean(); }
+
+  // ---------- Playable top releases (shared audio) ----------
+  function syncReleases() {                                // selection glow + playing/unavailable state always mirror the real audio
+    const playing = selected && !unavail && !audio.paused;
+    root.querySelectorAll(".sp-rel__item").forEach(b => {
+      const on = !!selected && +b.dataset.a === selected.a && +b.dataset.r === selected.r;
+      b.classList.toggle("is-selected", on); b.classList.toggle("is-playing", on && !!playing); b.classList.toggle("is-unavailable", on && unavail);
+      b.setAttribute("aria-pressed", String(on));
+      const m = b.querySelector(".sp-rel__meta"); m.textContent = on && unavail ? "Audio file not found" : m.dataset.meta;
+    });
+  }
+  function playRelease(a, r) {
+    const rel = ARTIST_SPOTLIGHTS[a].releases[r];
+    if (selected && selected.a === a && selected.r === r && !unavail) {      // same release again: pause / resume
+      if (audio.paused) audio.play().catch(() => { unavail = true; syncReleases(); }); else audio.pause();
+      return syncReleases();
+    }
+    selected = { a, r }; unavail = false;
+    audio.pause();                                                           // replaces whatever was playing: songs never overlap
+    if (!rel.audio) { unavail = true; live.textContent = "No audio file is set for this release."; return syncReleases(); }
+    audio.src = rel.audio; audio.load();
+    audio.play().catch(err => { if (err.name !== "AbortError") { unavail = true; audio.pause(); syncReleases(); } });
+    live.textContent = "Playing " + rel.title; syncReleases();
+  }
+  sess.on("play", syncReleases); sess.on("pause", syncReleases); sess.on("ended", syncReleases);
+  sess.on("error", () => { if (selected) { unavail = true; audio.pause(); live.textContent = "Audio file not found for this release."; syncReleases(); } });
+  root.addEventListener("click", e => { const b = e.target.closest(".sp-rel__item"); if (b && !b.closest(".sp-slide").inert) playRelease(+b.dataset.a, +b.dataset.r); });
+
   // ---------- Wipe + CD spin (circular) ----------
   function go(dir) {
     if (busy || N < 2) return;
     const to = (idx + dir + N) % N;                                          // wraps: 5 -> 1 and 1 -> 5, the wipe keeps the direction you asked for
-    const out = slides.lastElementChild, inn = makeSlide(to);
+    const out = current, inn = makeSlide(to); current = inn;
     idx = to; updateUI();
     out.inert = true; out.setAttribute("aria-hidden", "true");
-    if (reduced()) { out.remove(); slides.append(inn); return; }             // reduced motion: instant swap, no spin
+    if (reduced()) { retire(out); slides.append(inn); syncReleases(); return; }   // reduced motion: instant swap, no spin
     busy = true; inn.inert = true;
     // dir > 0 (next): incoming appears from the RIGHT and the edge moves left. dir < 0: the reverse.
     const hidden = dir > 0 ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)", gone = dir > 0 ? "inset(0 100% 0 0)" : "inset(0 0 0 100%)", shown = "inset(0 0 0 0)";
-    inn.style.clipPath = hidden; slides.append(inn);
+    inn.style.clipPath = hidden; slides.append(inn); syncReleases();
     const opts = { duration: DURATION, easing: "cubic-bezier(.65,0,.35,1)", fill: "both" };   // identical timing = one shared edge
     const a1 = inn.animate([{ clipPath: hidden }, { clipPath: shown }], opts);
     out.animate([{ clipPath: shown }, { clipPath: gone }], opts);
@@ -78,7 +117,7 @@ function renderArtists(s) {
     rot += spin;
     if (spin) tex.animate([{ transform: `rotate(${from}deg)` }, { transform: `rotate(${rot}deg)` }], opts);
     a1.onfinish = () => {
-      out.remove(); inn.getAnimations().forEach(a => a.cancel()); inn.style.clipPath = ""; inn.inert = false;
+      retire(out); inn.getAnimations().forEach(a => a.cancel()); inn.style.clipPath = ""; inn.inert = false;
       tex.getAnimations().forEach(a => a.cancel()); tex.style.transform = `rotate(${rot}deg)`; busy = false;
     };
   }
@@ -96,6 +135,7 @@ function renderArtists(s) {
   const scrollsSideways = el => { for (let n = el; n && n !== root; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowX)) return true; return false; };
   let acc = 0, locked = false, quiet = 0;
   root.addEventListener("wheel", e => {
+    if (stale.length) scheduleClean();                                       // wheel still active: do not remove old slides yet
     if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;                   // vertical scrolling is left alone
     if (e.target.closest("input, select, textarea") || scrollsSideways(e.target)) return;   // don't fight other controls
     e.preventDefault();                                                      // also stops the browser's swipe-back gesture
@@ -149,7 +189,7 @@ function renderArtists(s) {
 
   return {
     el: root,
-    start() { layout(); slides.append(makeSlide(0)); updateUI(); ro.observe(root); document.addEventListener("keydown", onKey); },
-    destroy() { ro.disconnect(); document.removeEventListener("keydown", onKey); clearTimeout(quiet); },
+    start() { layout(); current = makeSlide(0); slides.append(current); syncReleases(); updateUI(); ro.observe(root); document.addEventListener("keydown", onKey); },
+    destroy() { ro.disconnect(); document.removeEventListener("keydown", onKey); clearTimeout(quiet); clearTimeout(cleanTimer); sess.end(); },
   };
 }

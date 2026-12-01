@@ -39,7 +39,7 @@ pill.addEventListener("click", e => { if (e.target.closest("a")) setOpen(false);
 
 // ---------- Screens ----------
 // Screens with their own script. Each returns { el, start(), destroy() }.
-const RENDERERS = { "/": renderHome, "/map": renderMap, "/playlist": renderPlaylist, "/artists": renderArtists };
+const RENDERERS = { "/": renderHome, "/map": renderMap, "/playlist": renderPlaylist, "/artists": renderArtists, "/about": renderAbout };
 let current = null; // the active screen object, so it can clean up when you leave
 
 function show() {
@@ -48,7 +48,7 @@ function show() {
   const s = SCREENS.find(x => x.route === route) || SCREENS[0];
 
   if (RENDERERS[s.route]) {
-    current = RENDERERS[s.route](s);       // js/home.js, js/map.js, js/playlist.js, js/artists.js
+    current = RENDERERS[s.route](s);       // js/home.js, js/map.js, js/playlist.js, js/artists.js, js/about.js
     main.replaceChildren(current.el);
     current.start();
   } else {
@@ -71,5 +71,6 @@ function show() {
   window.scrollTo(0, 0);
   main.focus(); // moves keyboard focus to the new screen
 }
+startClickBurst();                          // pink click burst on every page (js/effects.js)
 window.addEventListener("hashchange", show);
 show();

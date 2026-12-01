@@ -52,8 +52,7 @@ function renderHome(s) {
   const q = sel => root.querySelector(sel);
   const observers = [];
   let stopDots = null;   // LED dot-matrix background (js/effects.js)
-  const audio = new Audio();
-  audio.preload = "metadata";
+  const sess = SiteAudio.session(), audio = sess.el;   // shared audio (js/audio.js)
 
   // ---------- Player (state always mirrors the real <audio> element) ----------
   const playBtn = q(".player__play"), status = q(".player__status"), timeEl = q(".player__time");
@@ -84,12 +83,12 @@ function renderHome(s) {
     img.src = t.cover;
     audio.src = t.audio; audio.load();
   }
-  audio.addEventListener("loadedmetadata", () => setReady(true, ""));
-  audio.addEventListener("error", () => setReady(false, "No playable audio found. Add a file at " + PLAYER_TRACKS[idx].audio));
-  audio.addEventListener("play", () => setPlaying(true));
-  audio.addEventListener("pause", () => setPlaying(false));
-  audio.addEventListener("timeupdate", showTime);
-  audio.addEventListener("ended", () => { load(idx + 1); });
+  sess.on("loadedmetadata", () => setReady(true, ""));
+  sess.on("error", () => setReady(false, "No playable audio found. Add a file at " + PLAYER_TRACKS[idx].audio));
+  sess.on("play", () => setPlaying(true));
+  sess.on("pause", () => setPlaying(false));
+  sess.on("timeupdate", showTime);
+  sess.on("ended", () => { load(idx + 1); });
   q(".player").addEventListener("click", e => {
     const b = e.target.closest("[data-act]"); if (!b) return;
     if (b.dataset.act === "prev") load(idx - 1);
@@ -113,6 +112,7 @@ function renderHome(s) {
 
   // ---------- Winding line: measured from the real entry positions ----------
   const tl = q(".timeline"), path = q(".timeline__line path");
+  const wiggle = createLineWiggle(path, tl);   // gentle wire ripple on hover (js/effects.js)
   function drawLine() {
     const W = tl.clientWidth, H = tl.clientHeight;
     if (!W || !tl.querySelector(".entry__head")) return;
@@ -131,7 +131,7 @@ function renderHome(s) {
     }
     const last = pts[pts.length - 1], other = last.x === x.left ? x.right : x.left, tailEnd = H - 20, m = (last.y + tailEnd) / 2;
     d += ` C${last.x} ${m} ${other} ${m} ${other} ${tailEnd}`;  // tail fades out below the last entry
-    path.setAttribute("d", d);
+    wiggle.setBase(d);
   }
 
   // ---------- Sticky state (visual only; sticking itself is pure CSS) ----------
@@ -145,6 +145,6 @@ function renderHome(s) {
   return {
     el: root,
     start() { stopDots = startDotMatrix(root); load(0); ro.observe(tl); drawLine(); if (document.fonts) document.fonts.ready.then(drawLine); },
-    destroy() { if (stopDots) stopDots(); audio.pause(); audio.removeAttribute("src"); audio.load(); observers.forEach(o => o.disconnect()); },
+    destroy() { if (stopDots) stopDots(); wiggle.destroy(); sess.end(); observers.forEach(o => o.disconnect()); },
   };
 }
