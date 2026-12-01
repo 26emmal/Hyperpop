@@ -53,8 +53,7 @@ function renderArtists(s) {
       <h1 class="sp-name" style="--marquee-secs:${secs.toFixed(1)}s"><span class="sp-name__track">${group(false)}${group(true)}</span></h1>
       <div class="sp-meta"><p title="${esc(a.era)}">${esc(a.era)}</p><p title="${esc(a.years)}">${esc(a.years)}</p><p title="${esc(a.hometown)}">${esc(a.hometown)}</p></div>
       <p class="sp-count" aria-hidden="true">${pad2(i + 1)} / ${pad2(N)}</p>
-      <div class="sp-portrait"><div class="sp-portrait__box"><img src="${esc(a.portrait || "")}" alt="" style="object-position:${esc(a.portraitFocus || "50% 25%")}" onerror="this.style.opacity=0"></div></div>
-      <section class="sp-releases"><h2 class="sp-h">top releases</h2><ol class="sp-rel">${rel}</ol></section>
+      <div class="sp-portrait"><div class="sp-portrait__box"><img src="${esc(a.portrait || "")}" alt="" style="object-position:${esc(a.portraitFocus || "50% 25%")};transform:translateY(${Number(a.portraitY) || 0}px) rotate(${Number(a.portraitRotate) || 0}deg) scale(${Number(a.portraitZoom) || 1})" onerror="this.style.opacity=0"></div></div>      <section class="sp-releases"><h2 class="sp-h">top releases</h2><ol class="sp-rel">${rel}</ol></section>
       <section class="sp-impact"><h2 class="sp-h">their impact</h2>
         <div class="sp-impact__text" tabindex="0" role="region" aria-label="Their impact: ${name}">${String(a.impact).split(/\n+/).map(t => `<p>${esc(t)}</p>`).join("")}</div></section>`;
   }
