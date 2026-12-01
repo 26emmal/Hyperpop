@@ -8,7 +8,7 @@ const SITE_NAME = "Hyperpop";
 const SCREENS = [
   { route: "/",         label: "Home",     title: "Home",             theme: "dark",  navVariant: "center", cd: false,
     lead: "so what is", heading: "Hyperpop?",
-    text: "PLACEHOLDER: intro paragraph about hyperpop goes here." },
+    text: "Hyperpop is an exaggerated, high-energy style of pop music that pushes electronic production, catchy hooks, and genre-blending to extremes. Rather than sticking to strict musical rules, it treats pop tropes as raw material to stretch, distort, and remix. The sound relies on heavily processed vocals, brash synths and distorted bass, glitchy, fast percussion, and genre maximalism and short lengths. Overall, songs explore themes of Internet and Y2K nostalgia, as well as gender fluidity, identity, and self-expression." },
   { route: "/map",      label: "Map",      title: "World map",        theme: "dark",  navVariant: "center", cd: false,
     heading: "Hyperpop gone global",
     text: "PLACEHOLDER: Stage 3 adds the interactive world map and artists by country." },
@@ -26,10 +26,20 @@ const SCREENS = [
 // HOME PLAYER TRACKS. Replace the paths with your own files in assets/.
 // If a file is missing, the player says so instead of pretending to play.
 const PLAYER_TRACKS = [
-  { title: "Placeholder song 1", artist: "Placeholder artist", bpm: 300,
-    cover: "assets/images/placeholder-cover-1.jpg", audio: "assets/audio/placeholder-track-1.mp3" },
-  { title: "Placeholder song 2", artist: "Placeholder artist", bpm: 160,
-    cover: "assets/images/placeholder-cover-2.jpg", audio: "assets/audio/placeholder-track-2.mp3" },
+  { title: "Pluto", artist: "Bjork", bpm: 148,
+    cover: "assets/images/bjorkpluto.jpg", audio: "assets/audio/bjorkpluto.mp3" },
+  { title: "BIPP", artist: "Sophie", bpm: 124,
+    cover: "assets/images/sophiebipp.jpg", audio: "assets/audio/sophiebipp.mp3" },
+  { title: "Vroom Vroom", artist: "Charli xcx", bpm: 151,
+    cover: "assets/images/charlivroom.jpg", audio: "assets/audio/charlixcxvroomvroom.mp3" },
+  { title: "money machine", artist: "100 gecs", bpm: 99,
+    cover: "assets/images/100gecsmoneymachine.jpg", audio: "assets/audio/100gecsmoneymachine.mp3" },
+  { title: "astrid", artist: "glaive", bpm: 170,
+    cover: "assets/images/glaiveastrid.jpg", audio: "assets/audio/glaiveastrid.mp3" },
+  { title: "iPod Touch", artist: "Ninajirachi", bpm: 138,
+    cover: "assets/images/ninajirachiipod.png", audio: "assets/audio/ninajirachiipod.mp3" },
+  { title: "MAKGEOLLI BANGER", artist: "Effie", bpm: 139,
+    cover: "assets/images/effiemakgeolli.jpg", audio: "assets/audio/effiemakgeolli.mp3" },
 ];
 
 // HOME TIMELINE. Each entry is one dropdown on the home screen. Add, remove or reorder entries freely;
@@ -46,52 +56,52 @@ const TIMELINE = [
   { label: "Pre-2013 (Early Seeds)",
     // The text below was copied from your design reference. Please check it before publishing.
     text: "Internet nightcore edits (sped-up, pitch-shifted tracks), late-1990s/2000s Europop and bubblegum pop, crunkcore, and maximalist UK electronic/club sound design set up pitch-shifted vocals and synthetic excess.",
-    artists: ["PLACEHOLDER artist name 1", "PLACEHOLDER artist name 2", "PLACEHOLDER artist name 3"],   // <-- FILL IN: highlighted artists for this period
+    artists: ["Bjork", "Ke$ha", "M.I.A"],   // <-- FILL IN: highlighted artists for this period
     songs: [   // <-- FILL IN: exactly two highlighted songs for this period
-      { title: "PLACEHOLDER song title", artist: "PLACEHOLDER artist name", cover: "assets/images/timeline-1-song-1.jpg" },
-      { title: "PLACEHOLDER song title", artist: "PLACEHOLDER artist name", cover: "assets/images/timeline-1-song-2.jpg" },
+      { title: "Pluto", artist: "Bjork", cover: "assets/images/bjorkpluto.jpg" },
+      { title: "XXXO", artist: "M.I.A", cover: "assets/images/miaxxxo.png" },
     ] },
-  { label: "Placeholder period 2",
-    text: "PLACEHOLDER: describe this period of hyperpop history here.",
-    artists: ["PLACEHOLDER artist name 1", "PLACEHOLDER artist name 2", "PLACEHOLDER artist name 3"],   // <-- FILL IN: highlighted artists for this period
+  { label: "2013–2015 (PC Music & Bubblegum Bass)",
+    text: "A. G. Cook launches the London label PC Music in 2013, turning hyper-sweet, artificial pop tropes into an avant-garde art project. SOPHIE releases 'BIPP' (2013) and builds metallic, rubbery sound design.",
+    artists: ["SOPHIE", "A. G. Cook", "Hannah Diamond"],   // <-- FILL IN: highlighted artists for this period
     songs: [   // <-- FILL IN: exactly two highlighted songs for this period
-      { title: "PLACEHOLDER song title", artist: "PLACEHOLDER artist name", cover: "assets/images/timeline-2-song-1.jpg" },
-      { title: "PLACEHOLDER song title", artist: "PLACEHOLDER artist name", cover: "assets/images/timeline-2-song-2.jpg" },
+      { title: "BIPP", artist: "SOPHIE", cover: "assets/images/sophiebipp.jpg" },
+      { title: "Beatiful", artist: "A. G. Cook", cover: "assets/images/agcookbeautiful.jpg" },
     ] },
-  { label: "Placeholder period 3",
-    text: "PLACEHOLDER: describe this period of hyperpop history here.",
-    artists: ["PLACEHOLDER artist name 1", "PLACEHOLDER artist name 2", "PLACEHOLDER artist name 3"],   // <-- FILL IN: highlighted artists for this period
+  { label: "2016–2018 (Mainstream Bridge)",
+    text: "Charli XCX links up with SOPHIE and A. G. Cook on the Vroom Vroom EP (2016) and Pop 2 (2017), bringing experimental production closer to pop audiences. SOPHIE releases Oil of Every Pearl's Un-Insides (2018).",
+    artists: ["Charli XCX"],   // <-- FILL IN: highlighted artists for this period
     songs: [   // <-- FILL IN: exactly two highlighted songs for this period
-      { title: "PLACEHOLDER song title", artist: "PLACEHOLDER artist name", cover: "assets/images/timeline-3-song-1.jpg" },
-      { title: "PLACEHOLDER song title", artist: "PLACEHOLDER artist name", cover: "assets/images/timeline-3-song-2.jpg" },
+      { title: "Vroom Vroom", artist: "Charli XCX", cover: "assets/images/charlivroom.jpg" },
+      { title: "Faceshopping", artist: "SOPHIE", cover: "assets/images/sophiefaceshopping.jpg" },
     ] },
-  { label: "Placeholder period 4",
-    text: "PLACEHOLDER: describe this period of hyperpop history here.",
-    artists: ["PLACEHOLDER artist name 1", "PLACEHOLDER artist name 2", "PLACEHOLDER artist name 3"],   // <-- FILL IN: highlighted artists for this period
+  { label: "2019 (The Boom)",
+    text: "Spotify launches a hyperpop playlist around 2019 as SoundCloud scenes coalesce. 100 gecs drop 1000 gecs (2019), pushing distorted guitars, ska/emo energy, and chaotic pitch shifts to a wide cult audience.",
+    artists: ["100 gecs", "Dorian Electra"],   // <-- FILL IN: highlighted artists for this period
     songs: [   // <-- FILL IN: exactly two highlighted songs for this period
-      { title: "PLACEHOLDER song title", artist: "PLACEHOLDER artist name", cover: "assets/images/timeline-4-song-1.jpg" },
-      { title: "PLACEHOLDER song title", artist: "PLACEHOLDER artist name", cover: "assets/images/timeline-4-song-2.jpg" },
+      { title: "money machine", artist: "100 gecs", cover: "assets/images/100gecsmoneymachine.jpg" },
+      { title: "Flamboyant", artist: "Dorian Electra", cover: "assets/images/dorianelectraflamboyant.jpg" },
     ] },
-  { label: "Placeholder period 5",
-    text: "PLACEHOLDER: describe this period of hyperpop history here.",
-    artists: ["PLACEHOLDER artist name 1", "PLACEHOLDER artist name 2", "PLACEHOLDER artist name 3"],   // <-- FILL IN: highlighted artists for this period
+  { label: "2020–2022 (SoundCloud, Digicore & TikTok)",
+    text: "Pandemic-era bedroom and Discord scenes expand into digicore (heavier trap drums, 808s, and emo/rap crossover) while TikTok drives viral hits like ElyOtto's 'SugarCrash!'. ",
+    artists: ["glaive", "ericdoa", "midwxst"],   // <-- FILL IN: highlighted artists for this period
     songs: [   // <-- FILL IN: exactly two highlighted songs for this period
-      { title: "PLACEHOLDER song title", artist: "PLACEHOLDER artist name", cover: "assets/images/timeline-5-song-1.jpg" },
-      { title: "PLACEHOLDER song title", artist: "PLACEHOLDER artist name", cover: "assets/images/timeline-5-song-2.jpg" },
+      { title: "astrid", artist: "glaive", cover: "assets/images/glaiveastrid.jpg" },
+      { title: "2008", artist: "ericdoa", cover: "assets/images/ericdoa2008.jpg" },
     ] },
-  { label: "Placeholder period 6",
-    text: "PLACEHOLDER: describe this period of hyperpop history here.",
-    artists: ["PLACEHOLDER artist name 1", "PLACEHOLDER artist name 2", "PLACEHOLDER artist name 3"],   // <-- FILL IN: highlighted artists for this period
+  { label: "2023–Present (Post-Label Era & Mainstream Absorption)",
+    text: "A. G. Cook shifts PC Music from new releases to archival work in 2023, while hyperpop's production DNA blends into mainstream pop, rap, and regional microgenres (like dariacore, hexD, and hyper mandelão). Key milestones: Charli XCX's Brat (2024) and SOPHIE's posthumous self-titled album (2024).",
+    artists: ["Ninajirachi", "Jane Remover", "Underscores"],   // <-- FILL IN: highlighted artists for this period
     songs: [   // <-- FILL IN: exactly two highlighted songs for this period
-      { title: "PLACEHOLDER song title", artist: "PLACEHOLDER artist name", cover: "assets/images/timeline-6-song-1.jpg" },
-      { title: "PLACEHOLDER song title", artist: "PLACEHOLDER artist name", cover: "assets/images/timeline-6-song-2.jpg" },
+      { title: "iPod Touch", artist: "Ninajirachi", cover: "assets/images/ninajirachiipod.png" },
+      { title: "JRJRJR", artist: "Jane Remover", cover: "assets/images/janejrjrjr.jpg" },
     ] },
-  { label: "Placeholder period 7",
-    text: "PLACEHOLDER: describe this period of hyperpop history here.",
-    artists: ["PLACEHOLDER artist name 1", "PLACEHOLDER artist name 2", "PLACEHOLDER artist name 3"],   // <-- FILL IN: highlighted artists for this period
+  { label: "The Future of Hyperpop",
+    text: "The next wave of hyperpop artists are releasing tracks that splinter and fuse outward into various genres, ranging from rave & electronic crossover, to post-genre & hyper-personal pop, to underground rap and digicore.",
+    artists: ["Effie", "Frost Children", "Tiffany Day"],   // <-- FILL IN: highlighted artists for this period
     songs: [   // <-- FILL IN: exactly two highlighted songs for this period
-      { title: "PLACEHOLDER song title", artist: "PLACEHOLDER artist name", cover: "assets/images/timeline-7-song-1.jpg" },
-      { title: "PLACEHOLDER song title", artist: "PLACEHOLDER artist name", cover: "assets/images/timeline-7-song-2.jpg" },
+      { title: "MAKGEOLLI BANGER", artist: "Effie", cover: "assets/images/effiemakgeolli.jpg" },
+      { title: "Falling", artist: "Frost Children", cover: "assets/images/frostchildrenfalling.jpg" },
     ] },
 ];
 
@@ -142,8 +152,8 @@ const PLAYLIST_SETTINGS = { maxTracks: 3, startingMix: ["p1", "p2"] };
 //   audio  = <<< WHERE THE SONG FILE GOES >>> Put the audio file in the folder  assets/audio/  and write its path here.
 //            (.mp3 works everywhere.) Until the file exists, the player says "No playable audio found".
 const PLAYLIST_TRACKS = [
-  { id: "p1", title: "Placeholder song 1", artist: "Placeholder artist", bpm: 130, stats: "PLACEHOLDER stats",
-    cover: "assets/images/playlist-cover-1.jpg", audio: "assets/audio/playlist-track-1.mp3" },
+  { id: "p1", title: "BIPP", artist: "SOPHIE", bpm: 124, stats: "2013",
+    cover: "assets/images/sophiebipp.jpg", audio: "assets/audio/sophiebipp.mp3" },
   { id: "p2", title: "Placeholder song 2", artist: "Placeholder artist", bpm: 140, stats: "PLACEHOLDER stats",
     cover: "assets/images/playlist-cover-2.jpg", audio: "assets/audio/playlist-track-2.mp3" },
   { id: "p3", title: "Placeholder song 3", artist: "Placeholder artist", bpm: 150, stats: "PLACEHOLDER stats",
@@ -155,6 +165,10 @@ const PLAYLIST_TRACKS = [
   { id: "p6", title: "Placeholder song 6", artist: "Placeholder artist", bpm: 180, stats: "PLACEHOLDER stats",
     cover: "assets/images/playlist-cover-6.jpg", audio: "assets/audio/playlist-track-6.mp3" },
   { id: "p7", title: "Placeholder song 7", artist: "Placeholder artist", bpm: 190, stats: "PLACEHOLDER stats",
+    cover: "assets/images/playlist-cover-7.jpg", audio: "assets/audio/playlist-track-7.mp3" },
+  { id: "p8", title: "Placeholder song 8", artist: "Placeholder artist", bpm: 190, stats: "PLACEHOLDER stats",
+    cover: "assets/images/playlist-cover-8.jpg", audio: "assets/audio/playlist-track-7.mp3" },
+  { id: "p9", title: "Placeholder song 9", artist: "Placeholder artist", bpm: 190, stats: "PLACEHOLDER stats",
     cover: "assets/images/playlist-cover-7.jpg", audio: "assets/audio/playlist-track-7.mp3" },
 ];
 
@@ -178,13 +192,13 @@ const PLAYLIST_TRACKS = [
 //                 url   = optional link to the release page ("" = none; a full https://... address adds a small link arrow)
 // The CD surface is generated in CSS (no image needed) and shared with the map. Adjust its look with the --cd-* variables at the top of css/styles.css.
 const ARTIST_SPOTLIGHTS = [
-  { name: "Placeholder Artist 1", era: "Pre-2013 (Early Seeds)", years: "Placeholder years", hometown: "Placeholder hometown",
-    portrait: "assets/images/spotlight-1-portrait.jpg", portraitFocus: "50% 25%",
+  { name: "SOPHIE", era: "2013–2015 (PC Music & Bubblegum Bass)", years: "Active since 2011", hometown: "London, England",
+    portrait: "assets/images/sophie.webp", portraitFocus: "70% 50%",
     impact: "PLACEHOLDER: a short introduction to this artist and an explanation of their connection to hyperpop.",
     releases: [
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-1-release-1.jpg", audio: "assets/audio/spotlight-1-release-1.mp3", url: "" },
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-1-release-2.jpg", audio: "assets/audio/spotlight-1-release-2.mp3", url: "" },
-      { title: "PLACEHOLDER release title", meta: "PLACEHOLDER: format, 20XX", cover: "assets/images/spotlight-1-release-3.jpg", audio: "assets/audio/spotlight-1-release-3.mp3", url: "" },
+      { title: "BIPP", meta: "'Product', 2013", cover: "assets/images/sophiebipp.jpg", audio: "assets/audio/sophiebipp.mp3", url: "" },
+      { title: "Faceshopping", meta: "'Oil of Every Pearl's Un-Insides', 2018", cover: "assets/images/sophiefaceshopping.jpg", audio: "assets/audio/spotlight-1-release-2.mp3", url: "" },
+      { title: "It's Okay To Cry", meta: "'Oil of Every Pearl's Un-Insides', 2018", cover: "assets/images/sophiefaceshopping.jpg", audio: "assets/audio/spotlight-1-release-3.mp3", url: "" },
     ] },
   { name: "Placeholder Artist 2", era: "Placeholder period 2", years: "Placeholder years", hometown: "Placeholder hometown",
     portrait: "assets/images/spotlight-2-portrait.jpg", portraitFocus: "50% 25%",
