@@ -30,7 +30,7 @@ const SCREENS = [
 // I only filled in years that YOUR OWN data.js already states (BIPP 2013, Vroom Vroom 2016, money machine = 1000 gecs 2019).
 // The rest are left as "" for you to fill in, e.g. year: "1997". An empty year simply hides that line.
 const PLAYER_TRACKS = [
-  { title: "Pluto", artist: "Bjork", bpm: 148, year: "",   // <-- FILL IN year  (EDITED)
+  { title: "Pluto", artist: "Bjork", bpm: 148, year: "1997",   // <-- FILL IN year  (EDITED)
     cover: "assets/images/bjorkpluto.jpg", audio: "assets/audio/bjorkpluto.mp3" },
   { title: "BIPP", artist: "Sophie", bpm: 124, year: "2013",   // (EDITED: year from your SOPHIE entries)
     cover: "assets/images/sophiebipp.jpg", audio: "assets/audio/sophiebipp.mp3" },
@@ -38,11 +38,11 @@ const PLAYER_TRACKS = [
     cover: "assets/images/charlivroom.jpg", audio: "assets/audio/charlixcxvroomvroom.mp3" },
   { title: "money machine", artist: "100 gecs", bpm: 99, year: "2019",   // (EDITED: 1000 gecs, 2019, from your timeline text)
     cover: "assets/images/100gecsmoneymachine.jpg", audio: "assets/audio/100gecsmoneymachine.mp3" },
-  { title: "astrid", artist: "glaive", bpm: 170, year: "",   // <-- FILL IN year  (EDITED)
+  { title: "astrid", artist: "glaive", bpm: 170, year: "2020",   // <-- FILL IN year  (EDITED)
     cover: "assets/images/glaiveastrid.jpg", audio: "assets/audio/glaiveastrid.mp3" },
-  { title: "iPod Touch", artist: "Ninajirachi", bpm: 138, year: "",   // <-- FILL IN year  (EDITED)
+  { title: "iPod Touch", artist: "Ninajirachi", bpm: 138, year: "2025",   // <-- FILL IN year  (EDITED)
     cover: "assets/images/ninajirachiipod.png", audio: "assets/audio/ninajirachiipod.mp3" },
-  { title: "MAKGEOLLI BANGER", artist: "Effie", bpm: 139, year: "",   // <-- FILL IN year  (EDITED)
+  { title: "MAKGEOLLI BANGER", artist: "Effie", bpm: 139, year: "2025",   // <-- FILL IN year  (EDITED)
     cover: "assets/images/effiemakgeolli.jpg", audio: "assets/audio/effiemakgeolli.mp3" },
 ];
 // ===== end of EDITED section =====
